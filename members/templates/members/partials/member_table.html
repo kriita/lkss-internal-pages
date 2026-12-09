@@ -1,0 +1,52 @@
+<div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+            <tr>
+                <th class="px-4 py-2.5">Namn</th>
+                <th class="px-4 py-2.5">Stämma</th>
+                <th class="px-4 py-2.5">Telefon</th>
+                <th class="px-4 py-2.5">E-post</th>
+                <th class="px-4 py-2.5 text-right">Profil</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+            {% for m in members %}
+            <tr class="hover:bg-slate-50">
+                <td class="whitespace-nowrap px-4 py-2.5">
+                    <a href="{% url 'members:profile' m.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">
+                        {{ m.full_name }}
+                    </a>
+                    {% if m.nickname %}
+                    <span class="ml-1 text-xs text-slate-500">"{{ m.nickname }}"</span>
+                    {% endif %}
+                    {% if m.is_deceased %}
+                    <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600" title="Avliden">†</span>
+                    {% endif %}
+                </td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-slate-600">
+                    {{ m.voice_part|default:"—" }}
+                </td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-slate-600">
+                    {% if m.phone_mobile %}
+                    <a href="tel:{{ m.phone_mobile }}" class="hover:text-indigo-600">{{ m.phone_mobile }}</a>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-slate-600">
+                    {% if m.email %}
+                    <a href="mailto:{{ m.email }}" class="hover:text-indigo-600">{{ m.email }}</a>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+                <td class="whitespace-nowrap px-4 py-2.5 text-right">
+                    <a href="{% url 'members:profile' m.pk %}" class="font-medium text-indigo-600 hover:text-indigo-500">
+                        Visa →
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

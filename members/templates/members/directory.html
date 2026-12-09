@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Matrikel — LKSS Internwebb{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-semibold text-slate-900">Matrikel</h1>
+                <p class="mt-1 text-sm text-slate-600">
+                    Sök bland medlemmar eller bläddra per stämma och funktionärsgrupp.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs font-medium text-slate-700">
+                <span class="rounded-full bg-indigo-50 px-3 py-1 text-indigo-700">
+                    Kören: {{ koren_count }}
+                </span>
+                <span class="rounded-full bg-slate-100 px-3 py-1">T1: {{ voice_counts.T1 }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1">T2: {{ voice_counts.T2 }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1">B1: {{ voice_counts.B1 }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1">B2: {{ voice_counts.B2 }}</span>
+                {% if on_leave_count %}
+                <span class="rounded-full bg-amber-50 px-3 py-1 text-amber-800">
+                    Tjänstlediga: {{ on_leave_count }}
+                </span>
+                {% endif %}
+                <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+                    Aktiva totalt: {{ aktiva_count }}
+                </span>
+            </div>
+        </div>
+
+        <form method="get" action="{% url 'members:directory' %}" class="mt-4 flex gap-2">
+            <label for="matrikel-search" class="sr-only">Sök i matrikeln</label>
+            <input
+                id="matrikel-search"
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="Sök namn, smeknamn, e-post, stämma eller färdighet..."
+                hx-get="{% url 'members:directory' %}"
+                hx-trigger="input changed delay:250ms, search"
+                hx-target="#directory-results"
+                hx-swap="innerHTML"
+                hx-push-url="true"
+                class="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+            >
+            <button type="submit" class="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+                Sök
+            </button>
+        </form>
+    </section>
+
+    <div id="directory-results">
+        {% include "members/partials/directory_results.html" %}
+    </div>
+</div>
+{% endblock %}

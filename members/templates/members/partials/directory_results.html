@@ -1,0 +1,52 @@
+{% if search_results is not None %}
+<section class="rounded-lg border border-slate-200 bg-white shadow-xs">
+    <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <h2 class="text-sm font-semibold text-slate-900">
+            Sökresultat för "{{ query }}"
+        </h2>
+        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+            {{ search_results|length }} träff{{ search_results|length|pluralize:"ar" }}
+        </span>
+    </div>
+    {% if search_results %}
+        {% include "members/partials/member_table.html" with members=search_results %}
+    {% else %}
+        <p class="px-4 py-8 text-center text-sm text-slate-500">
+            Inga medlemmar matchade "{{ query }}".
+        </p>
+    {% endif %}
+</section>
+{% else %}
+<div class="space-y-3">
+    {% for section in sections %}
+    <details class="group rounded-lg border border-slate-200 bg-white shadow-xs" {% if section.default_open %}open{% endif %}>
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+            <div class="flex items-center gap-3">
+                <span>{{ section.title }}</span>
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                    {{ section.count }}
+                </span>
+                {% if section.email_address %}
+                <span class="hidden rounded bg-indigo-50 px-2 py-0.5 text-xs font-normal text-indigo-700 sm:inline">
+                    {{ section.email_address }}
+                </span>
+                {% endif %}
+            </div>
+            <span class="text-xs font-normal text-slate-500 group-open:hidden">Visa</span>
+            <span class="hidden text-xs font-normal text-slate-500 group-open:inline">Dölj</span>
+        </summary>
+        <div class="border-t border-slate-200">
+            {% if section.members %}
+                {% include "members/partials/member_table.html" with members=section.members %}
+            {% else %}
+                <p class="px-4 py-4 text-sm text-slate-500">Inga medlemmar i denna grupp.</p>
+            {% endif %}
+        </div>
+    </details>
+    {% empty %}
+    <p class="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+        Inga matrikelsektioner är konfigurerade ännu.
+    </p>
+    {% endfor %}
+</div>
+{% endif %}
