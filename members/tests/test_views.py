@@ -260,3 +260,26 @@ def test_styled_allauth_pages_render(client):
     client.force_login(member)
     assert client.get(reverse("account_change_password")).status_code == 200
     assert client.get(reverse("home")).status_code == 200
+
+
+@pytest.mark.django_db
+def test_email_password_login_flow(client):
+    member = MemberFactory(email="logincheck@lkss.test")
+    member.set_password("devpass123")
+    member.save(update_fields=["password"])
+
+    res = client.post(
+        reverse("account_login"),
+        {"login": "logincheck@lkss.test", "password": "devpass123"},
+    )
+    assert res.status_code == 302
+    assert res.url == reverse("home")
+    assert client.get(reverse("home")).status_code == 200
+
+    client.logout()
+    bad_res = client.post(
+        reverse("account_login"),
+        {"login": "wrong@lkss.test", "password": "devpass123"},
+    )
+    assert bad_res.status_code == 200
+    assert "/accounts/login/code/" not in bad_res.content.decode("utf-8")

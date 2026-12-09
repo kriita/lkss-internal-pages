@@ -117,7 +117,7 @@ LOGOUT_REDIRECT_URL = "account_login"
 # django-allauth: email-only login, no public signup
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
-ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "optional"
 ACCOUNT_ADAPTER = "members.adapters.NoSignupAccountAdapter"
 
