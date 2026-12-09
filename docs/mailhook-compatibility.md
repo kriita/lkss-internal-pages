@@ -15,6 +15,7 @@ Eftersom LKSS redan har **Google Workspace for Nonprofits** är målbilden för 
 - **Hur Django-datamodellen stöder detta:**
   - `groups/services.py` innehåller `list_mailing_lists()`, `resolve_mailing_list_recipients(address_or_local_part)`, och `is_known_sender(email)`.
   - I v1 är `Role.email_address`, `Group.email_address` och `Group.email_aliases` källan till sanning för vilka adresser som finns och vilka medlemmar som ska ta emot dem.
+  - I Django Admin (`/admin/groups/group/`) finns åtgärden **"Exportera för Google Groups-import (CSV)"** som direkt genererar Google Workspace-kompatibel CSV (`Group Email [Required],Member Email,Member Type,Member Role`) för valda grupper.
   - I v2 (se `BACKLOG.md`) kan en liten synkfunktion använda Google Admin SDK för att trycka medlemslistorna från `resolve_mailing_list_recipients()` direkt till Google Groups med ett klick.
 
 ---

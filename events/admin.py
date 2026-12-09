@@ -1,6 +1,72 @@
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
 
+from config.csv_utils import csv_download_response
 from events.models import Event, EventType, Registration, Reglist, ReglistTargetGroup
+from groups.services import resolve_group_member_ids
+from members.models import Member
+
+
+@admin.action(description="Exportera anmälningslista till CSV")
+def export_reglist_csv(
+    modeladmin: admin.ModelAdmin[Reglist],
+    request: HttpRequest,
+    queryset: QuerySet[Reglist],
+) -> HttpResponse:
+    headers = [
+        "Anmälningslista",
+        "Namn",
+        "Stämma",
+        "Svar",
+        "Kommentar",
+        "Allergier / Specialkost",
+        "E-post",
+        "Mobil",
+    ]
+    rows = []
+    for reglist in queryset.order_by("deadline", "name"):
+        registrations = list(
+            reglist.registrations.select_related("member").order_by(
+                "member__last_name", "member__first_name"
+            )
+        )
+        responded_ids = {reg.member_id for reg in registrations}
+        for reg in registrations:
+            rows.append(
+                [
+                    reglist.name,
+                    reg.member.full_name,
+                    reg.member.voice_part,
+                    reg.get_status_display(),
+                    reg.comment,
+                    reg.member.wont_eat,
+                    reg.member.email or "",
+                    reg.member.phone_mobile,
+                ]
+            )
+
+        expected_ids: set[int] = set()
+        for target in reglist.target_groups.filter(expected=True).select_related("group"):
+            expected_ids |= resolve_group_member_ids(target.group)
+        unanswered_ids = expected_ids - responded_ids
+        if unanswered_ids:
+            for m in Member.objects.filter(
+                id__in=unanswered_ids, deceased_date__isnull=True
+            ).order_by("last_name", "first_name"):
+                rows.append(
+                    [
+                        reglist.name,
+                        m.full_name,
+                        m.voice_part,
+                        "Ej svarat",
+                        "",
+                        m.wont_eat,
+                        m.email or "",
+                        m.phone_mobile,
+                    ]
+                )
+    return csv_download_response("lkss-anmalningar.csv", headers, rows)
 
 
 class ReglistInline(admin.StackedInline):
@@ -44,6 +110,7 @@ class ReglistAdmin(admin.ModelAdmin):
     search_fields = ("name", "description", "event__title")
     autocomplete_fields = ("event", "admin_group")
     inlines = (ReglistTargetGroupInline, RegistrationInline)
+    actions = (export_reglist_csv,)
 
 
 @admin.register(Registration)

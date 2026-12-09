@@ -1,6 +1,49 @@
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
 
+from config.csv_utils import csv_download_response
 from groups.models import Group, GroupMembership, Role, RoleAssignment
+from groups.services import resolve_group_members, resolve_mailing_list_recipients
+
+
+@admin.action(description="Exportera lösta gruppmedlemmar till CSV")
+def export_group_members_csv(
+    modeladmin: admin.ModelAdmin[Group],
+    request: HttpRequest,
+    queryset: QuerySet[Group],
+) -> HttpResponse:
+    headers = ["Grupp", "Typ", "Namn", "Stämma", "E-post", "Mobil"]
+    rows = []
+    for group in queryset.order_by("sort_order", "name"):
+        for member in resolve_group_members(group):
+            rows.append(
+                [
+                    group.name,
+                    group.get_kind_display(),
+                    member.full_name,
+                    member.voice_part,
+                    member.email or "",
+                    member.phone_mobile,
+                ]
+            )
+    return csv_download_response("lkss-gruppmedlemmar.csv", headers, rows)
+
+
+@admin.action(description="Exportera för Google Groups-import (CSV)")
+def export_google_groups_csv(
+    modeladmin: admin.ModelAdmin[Group],
+    request: HttpRequest,
+    queryset: QuerySet[Group],
+) -> HttpResponse:
+    headers = ["Group Email [Required]", "Member Email", "Member Type", "Member Role"]
+    rows = []
+    for group in queryset.order_by("sort_order", "name"):
+        if not group.email_address:
+            continue
+        for email in resolve_mailing_list_recipients(group.email_address):
+            rows.append([group.email_address, email, "USER", "MEMBER"])
+    return csv_download_response("lkss-google-groups.csv", headers, rows)
 
 
 class GroupMembershipInline(admin.TabularInline):
@@ -41,6 +84,7 @@ class GroupAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("included_roles", "included_groups")
     inlines = (GroupMembershipInline,)
+    actions = (export_group_members_csv, export_google_groups_csv)
 
 
 @admin.register(GroupMembership)

@@ -47,4 +47,21 @@ uv run pytest
 - `members/` — `Member` (användarmodell), inloggningsadapter (stängd självregistrering), admin.
 - `groups/` — `Role`, tidsbestämda `RoleAssignment`, `Group` (manuella, resor, avtalskörer, additiva härledda grupper) och `services.py` (medlemsberäkning & e-postlistor).
 - `events/` — `EventType`, `Event`, `Reglist` (anmälningslistor med stämstatistik), `Registration`.
-- `migration/` — Management-kommandon (`seed_dev` i fas 1; legacy MySQL-import i senare fas).
+- `migration/` — Management-kommandon (`seed_dev` för syntetisk devdata och `import_legacy_mysql` för idempotent import från `legacyweb`-dumpar).
+
+## Migrering från `legacyweb` (MySQL-dump)
+
+```powershell
+# Torr körning först (rullar tillbaka transaktionen, visar antal och varningar)
+uv run python manage.py import_legacy_mysql path/to/dump.sql.gz --dry-run
+
+# Skarp import (idempotent — kan köras om utan att skriva över nya lösenord)
+uv run python manage.py import_legacy_mysql path/to/dump.sql.gz
+```
+
+## Styrelseexport (Django Admin)
+
+I `/admin/` finns färdiga åtgärder (*Actions*) för CSV-export (UTF-8 med BOM för Excel):
+- **Medlemmar:** *Exportera valda medlemmar till CSV*
+- **Grupper:** *Exportera lösta gruppmedlemmar till CSV* och *Exportera för Google Groups-import (CSV)*
+- **Anmälningslistor:** *Exportera anmälningslista till CSV* (inkluderar `Ej svarat` och specialkost)
