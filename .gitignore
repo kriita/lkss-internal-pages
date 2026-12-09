@@ -28,6 +28,7 @@ db.sqlite3
 media/
 staticfiles/
 static/css/output.css
+.django_tailwind_cli/
 
 # Editors & OS
 .DS_Store
