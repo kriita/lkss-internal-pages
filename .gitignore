@@ -1,0 +1,36 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Databases & local data dumps (GDPR: never commit SQL dumps!)
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+*.sql
+*.sql.gz
+*.dump
+
+# Django static/media build outputs
+media/
+staticfiles/
+static/css/output.css
+
+# Editors & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

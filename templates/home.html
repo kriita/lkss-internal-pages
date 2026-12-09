@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Startsida — LKSS Internwebb{% endblock %}
+
+{% block content %}
+<div class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+    <h1 class="text-2xl font-semibold text-slate-900">
+        Välkommen, {{ request.user.full_name|default:request.user.email }}!
+    </h1>
+    <p class="mt-2 text-sm text-slate-600">
+        Du är inloggad i LKSS Internwebb. Matrikel, profilsidor och kalendarium byggs i nästa fas.
+    </p>
+</div>
+{% endblock %}

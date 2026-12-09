@@ -1,0 +1,42 @@
+[project]
+name = "lkss-internwebb"
+version = "0.1.0"
+description = "Internal member portal for Linköpings Studentsångare (LKSS)"
+requires-python = ">=3.15"
+dependencies = [
+    "argon2-cffi>=23.1",
+    "dj-database-url>=2.3",
+    "django>=6.1,<6.2",
+    "django-allauth>=65.22.1",
+    "django-anymail[resend]>=12.0",
+    "django-axes>=9.1.0",
+    "django-htmx>=1.21",
+    "django-storages[s3]>=1.14",
+    "django-tailwind-cli>=4.0",
+    "gunicorn>=23.0",
+    "pillow>=11.0",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+    "whitenoise>=6.8",
+]
+
+[dependency-groups]
+dev = [
+    "factory-boy>=3.3",
+    "faker>=33.0",
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "ruff>=0.9",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
