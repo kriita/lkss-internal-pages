@@ -1,0 +1,55 @@
+{% if sections %}
+<div class="space-y-6">
+    {% for section in sections %}
+    <section id="organ-{{ section.organ }}" class="rounded-lg border border-slate-200 bg-white shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-semibold text-slate-900">{{ section.title }}</h2>
+                {% if section.short_code %}
+                <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
+                    {{ section.short_code }}
+                </span>
+                {% endif %}
+                {% if section.email_address %}
+                <a href="mailto:{{ section.email_address }}" class="rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700 hover:underline">
+                    {{ section.email_address }}
+                </a>
+                {% endif %}
+            </div>
+            {% if section.vu_contact %}
+            <span class="text-xs text-slate-500">
+                Kontakt i VU: <span class="font-medium text-slate-700">{{ section.vu_contact }}</span>
+            </span>
+            {% endif %}
+        </div>
+
+        {% if section.core_roles %}
+        <div class="divide-y divide-slate-100">
+            {% for item in section.core_roles %}
+                {% include "groups/partials/role_row.html" with item=item %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if section.associated_roles %}
+        <div class="border-t border-slate-200 bg-slate-50/70 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {{ section.associated_label|default:"Övriga poster" }}
+        </div>
+        <div class="divide-y divide-slate-100">
+            {% for item in section.associated_roles %}
+                {% include "groups/partials/role_row.html" with item=item %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+{% else %}
+<div class="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-xs">
+    {% if filter_mode == 'vakanta' %}
+    Alla fasta poster är tillsatta!
+    {% else %}
+    Inga poster är konfigurerade ännu.
+    {% endif %}
+</div>
+{% endif %}

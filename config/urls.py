@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from events.models import Event
 from events.services import visible_events_for_member
+from groups.services import build_positions_overview
 from members.views import _directory_stats
 
 
@@ -20,10 +21,12 @@ def home_view(request: HttpRequest) -> HttpResponse:
     now = timezone.now()
     candidates = Event.objects.filter(start_at__gte=now).order_by("start_at")[:15]
     visible_events = visible_events_for_member(request.user, candidates)[:5]
+    positions = build_positions_overview()
 
     context = {
         **_directory_stats(),
         "upcoming_events": visible_events,
+        "vacant_role_count": positions["vacant_role_count"],
     }
     return render(request, "home.html", context)
 
@@ -42,6 +45,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("", include("members.urls")),
+    path("", include("groups.urls")),
     path("", include("events.urls")),
 ]
 

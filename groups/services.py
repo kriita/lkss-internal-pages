@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
@@ -10,6 +11,7 @@ from groups.models import (
     Group,
     GroupKind,
     GroupMembership,
+    Organ,
     Role,
     RoleAssignment,
     SystemRule,
@@ -294,3 +296,186 @@ def inactive_contract_choir_members(on_date: date | None = None) -> QuerySet[Mem
     )
     inactive_ids = contract_member_ids - koren_ids
     return Member.objects.filter(id__in=inactive_ids).order_by("last_name", "first_name")
+
+
+@dataclass(frozen=True, slots=True)
+class OrganSpec:
+    organ: str
+    title: str
+    short_code: str
+    group_slug: str | None
+    vu_contact: str
+    associated_label: str
+
+
+ORGAN_SECTIONS: tuple[OrganSpec, ...] = (
+    OrganSpec(Organ.STYRELSE, "Styrelse", "ST", "styrelse", "", ""),
+    OrganSpec(
+        Organ.VU,
+        "Verkställande utskott",
+        "VU",
+        "verkstallande-utskott",
+        "",
+        "Verkställande poster",
+    ),
+    OrganSpec(
+        Organ.MUSIKUTSKOTT,
+        "Musikutskott",
+        "MU",
+        "musikutskott",
+        "Vice ordförande",
+        "Musikaliska poster",
+    ),
+    OrganSpec(
+        Organ.INTAGNINGSNAMND,
+        "Intagningsnämnd",
+        "IN",
+        "intagningsnamnd",
+        "Andre vice ordförande",
+        "",
+    ),
+    OrganSpec(
+        Organ.PMG,
+        "Profil- och marknadsföringsgrupp",
+        "PMG",
+        "profil-och-marknadsforingsgrupp",
+        "Informationschef",
+        "",
+    ),
+    OrganSpec(
+        Organ.KLUBBMASTERI,
+        "Klubbmästeri",
+        "KMI",
+        "klubbmasteri",
+        "Klubbmästare",
+        "Övriga poster i KMI",
+    ),
+    OrganSpec(Organ.WEBBGRUPP, "Webbgrupp", "WG", "webbgrupp", "Informationschef", ""),
+    OrganSpec(Organ.SPONSGRUPP, "Sponsgruppen", "SG", "sponsgruppen", "Kassör", ""),
+    OrganSpec(Organ.FRISTAENDE, "Fristående funktionärer", "", None, "", ""),
+    OrganSpec(Organ.VALBEREDNING, "Valberedning", "VB", "valberedning", "Vice ordförande", ""),
+    OrganSpec(Organ.REVISORER, "Revisorer", "R", "revisorer", "", ""),
+)
+
+
+def _collect_group_roles(
+    group: Group,
+    _visited: set[int] | None = None,
+) -> list[Role]:
+    """Recursively collect active Role objects included by a derived Group."""
+    visited = set() if _visited is None else _visited
+    if group.pk in visited:
+        return []
+    visited.add(group.pk)
+
+    roles_by_id: dict[int, Role] = {
+        role.pk: role for role in group.included_roles.filter(is_active_role=True)
+    }
+    for child in group.included_groups.all():
+        for role in _collect_group_roles(child, _visited=visited):
+            roles_by_id.setdefault(role.pk, role)
+
+    return sorted(roles_by_id.values(), key=lambda r: (r.sort_order, r.name))
+
+
+def _build_role_item(
+    role: Role,
+    assignments_by_role: dict[int, list[RoleAssignment]],
+) -> dict[str, object]:
+    assignments = assignments_by_role.get(role.pk, [])
+    active_count = len(assignments)
+    vacant_seats = max(0, role.expected_seats - active_count)
+    return {
+        "role": role,
+        "assignments": assignments,
+        "active_count": active_count,
+        "expected_seats": role.expected_seats,
+        "vacant_seats": vacant_seats,
+        "is_vacant": vacant_seats > 0,
+        "is_partially_vacant": vacant_seats > 0 and active_count > 0,
+    }
+
+
+def build_positions_overview(
+    on_date: date | None = None,
+    *,
+    only_vacant: bool = False,
+) -> dict[str, object]:
+    """Build Arbetsordning 2027 organ sections with holders and vacancy status."""
+    target_date = on_date or timezone.localdate()
+
+    assignments_by_role: dict[int, list[RoleAssignment]] = defaultdict(list)
+    active_assignments = (
+        RoleAssignment.objects.active(target_date)
+        .filter(member__deceased_date__isnull=True, role__is_active_role=True)
+        .select_related("member", "role")
+        .order_by("member__last_name", "member__first_name")
+    )
+    for ra in active_assignments:
+        assignments_by_role[ra.role_id].append(ra)
+
+    slugs = [spec.group_slug for spec in ORGAN_SECTIONS if spec.group_slug]
+    groups_by_slug = {
+        g.slug: g
+        for g in Group.objects.filter(slug__in=slugs).prefetch_related(
+            "included_roles", "included_groups"
+        )
+    }
+    roles_by_organ: dict[str, list[Role]] = defaultdict(list)
+    for role in (
+        Role.objects.filter(is_active_role=True)
+        .exclude(primary_organ="")
+        .order_by("sort_order", "name")
+    ):
+        roles_by_organ[role.primary_organ].append(role)
+
+    sections: list[dict[str, object]] = []
+    seen_standing_roles: dict[int, dict[str, object]] = {}
+
+    for spec in ORGAN_SECTIONS:
+        group = groups_by_slug.get(spec.group_slug) if spec.group_slug else None
+        core_roles_raw = _collect_group_roles(group) if group is not None else []
+        core_ids = {r.pk for r in core_roles_raw}
+        associated_roles_raw = [
+            r for r in roles_by_organ.get(spec.organ, []) if r.pk not in core_ids
+        ]
+
+        core_items = [_build_role_item(r, assignments_by_role) for r in core_roles_raw]
+        associated_items = [_build_role_item(r, assignments_by_role) for r in associated_roles_raw]
+
+        for item in [*core_items, *associated_items]:
+            role_obj: Role = item["role"]  # type: ignore[assignment]
+            if role_obj.expected_seats > 0:
+                seen_standing_roles[role_obj.pk] = item
+
+        if only_vacant:
+            core_items = [item for item in core_items if item["is_vacant"]]
+            associated_items = [item for item in associated_items if item["is_vacant"]]
+            if not core_items and not associated_items:
+                continue
+        elif not core_items and not associated_items:
+            continue
+
+        sections.append(
+            {
+                "organ": spec.organ,
+                "title": spec.title,
+                "short_code": spec.short_code,
+                "email_address": group.email_address if group else "",
+                "vu_contact": spec.vu_contact,
+                "associated_label": spec.associated_label,
+                "core_roles": core_items,
+                "associated_roles": associated_items,
+            }
+        )
+
+    standing_role_count = len(seen_standing_roles)
+    vacant_role_count = sum(1 for item in seen_standing_roles.values() if item["is_vacant"])
+    filled_role_count = standing_role_count - vacant_role_count
+
+    return {
+        "sections": sections,
+        "standing_role_count": standing_role_count,
+        "filled_role_count": filled_role_count,
+        "vacant_role_count": vacant_role_count,
+    }

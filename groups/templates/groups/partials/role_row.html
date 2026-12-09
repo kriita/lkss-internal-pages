@@ -1,0 +1,51 @@
+<div class="px-5 py-3.5">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium text-slate-900">{{ item.role.name }}</span>
+                {% if item.role.short_code %}
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
+                    {{ item.role.short_code }}
+                </span>
+                {% endif %}
+                {% if item.role.email_address %}
+                <a href="mailto:{{ item.role.email_address }}" class="text-xs text-indigo-600 hover:underline">
+                    {{ item.role.email_address }}
+                </a>
+                {% endif %}
+            </div>
+            {% if item.role.description or item.role.vu_contact %}
+            <details class="text-xs text-slate-500">
+                <summary class="cursor-pointer hover:text-slate-800">Uppdragsbeskrivning</summary>
+                <div class="mt-1 space-y-1 text-slate-600">
+                    {% if item.role.description %}<p>{{ item.role.description }}</p>{% endif %}
+                    {% if item.role.vu_contact %}<p>Kontakt i VU: {{ item.role.vu_contact }}</p>{% endif %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            {% for ra in item.assignments %}
+            <a href="{% url 'members:profile' ra.member.pk %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
+                <span>{{ ra.member.full_name }}</span>
+                {% if ra.member.voice_part %}<span class="text-emerald-600">({{ ra.member.voice_part }})</span>{% endif %}
+            </a>
+            {% endfor %}
+
+            {% if item.is_partially_vacant %}
+            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+                {{ item.vacant_seats }} av {{ item.expected_seats }} vakant
+            </span>
+            {% elif item.is_vacant %}
+            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+                Vakantsatt
+            </span>
+            {% elif item.expected_seats == 0 and item.active_count == 0 %}
+            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                Tillsätts vid behov
+            </span>
+            {% endif %}
+        </div>
+    </div>
+</div>

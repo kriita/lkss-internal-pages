@@ -18,6 +18,12 @@
             <a href="{% url 'members:directory' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Öppna Matrikeln
             </a>
+            <a href="{% url 'groups:positions' %}" class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span>Poster</span>
+                {% if vacant_role_count %}
+                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">{{ vacant_role_count }} vakanta</span>
+                {% endif %}
+            </a>
             <a href="{% url 'members:my_profile' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Min profil
             </a>

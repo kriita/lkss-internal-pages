@@ -54,9 +54,18 @@ class GroupMembershipInline(admin.TabularInline):
 
 @admin.register(Role)
 class RoleAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "category", "email_address", "sort_order")
-    list_filter = ("category",)
-    search_fields = ("name", "slug", "email_address")
+    list_display = (
+        "name",
+        "short_code",
+        "primary_organ",
+        "expected_seats",
+        "is_active_role",
+        "category",
+        "email_address",
+        "sort_order",
+    )
+    list_filter = ("primary_organ", "is_active_role", "category")
+    search_fields = ("name", "slug", "short_code", "email_address")
     prepopulated_fields = {"slug": ("name",)}
 
 

@@ -52,6 +52,20 @@ class RoleCategory(models.TextChoices):
     OTHER = "other", "Övrig"
 
 
+class Organ(models.TextChoices):
+    STYRELSE = "styrelse", "Styrelse (ST)"
+    VU = "vu", "Verkställande utskott (VU)"
+    MUSIKUTSKOTT = "musikutskott", "Musikutskott (MU)"
+    INTAGNINGSNAMND = "intagningsnamnd", "Intagningsnämnd (IN)"
+    PMG = "pmg", "Profil- och marknadsföringsgrupp (PMG)"
+    KLUBBMASTERI = "klubbmasteri", "Klubbmästeri (KMI)"
+    WEBBGRUPP = "webbgrupp", "Webbgrupp (WG)"
+    SPONSGRUPP = "sponsgrupp", "Sponsgruppen (SG)"
+    FRISTAENDE = "fristaende", "Fristående funktionärer"
+    VALBEREDNING = "valberedning", "Valberedning (VB)"
+    REVISORER = "revisorer", "Revisorer (R)"
+
+
 class Role(models.Model):
     """A time-boundable office or position held by members (e.g. Webbmästare)."""
 
@@ -63,11 +77,34 @@ class Role(models.Model):
     )
     name = models.CharField(max_length=80, unique=True, verbose_name="Namn")
     slug = models.SlugField(max_length=80, unique=True, verbose_name="Slug")
+    short_code = models.CharField(max_length=12, blank=True, verbose_name="Förkortning")
     category = models.CharField(
         max_length=20,
         choices=RoleCategory.choices,
         default=RoleCategory.ELECTED,
         verbose_name="Kategori",
+    )
+    primary_organ = models.CharField(
+        max_length=30,
+        choices=Organ.choices,
+        blank=True,
+        db_index=True,
+        verbose_name="Huvudorgan",
+    )
+    expected_seats = models.PositiveSmallIntegerField(
+        default=1,
+        verbose_name="Förväntat antal platser",
+        help_text="0 för valfria eller projektbaserade poster.",
+    )
+    is_active_role = models.BooleanField(
+        default=True,
+        verbose_name="Aktiv post",
+        help_text="Avmarkera för historiska/nedlagda poster.",
+    )
+    vu_contact = models.CharField(
+        max_length=80,
+        blank=True,
+        verbose_name="Kontaktperson i VU",
     )
     email_address = models.EmailField(
         blank=True,
