@@ -1,0 +1,62 @@
+<div id="role-row-{{ item.role.pk }}" class="lkss-surface mx-3 my-2 space-y-3 p-4">
+    <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span class="font-semibold">{{ item.role.name }}</span>
+            {% if item.role.short_code %}
+            <span class="rounded bg-white/80 px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#0e1117] dark:text-[#9aa3b2]">
+                {{ item.role.short_code }}
+            </span>
+            {% endif %}
+        </div>
+        <button
+            type="button"
+            hx-get="{% url 'groups:role_edit' item.role.pk %}?cancel=1"
+            hx-target="#role-row-{{ item.role.pk }}"
+            hx-swap="outerHTML"
+            class="lkss-btn-secondary px-2.5 py-1 text-xs"
+        >
+            Klar
+        </button>
+    </div>
+
+    {% if item.assignments %}
+    <div class="flex flex-wrap gap-2">
+        {% for ra in item.assignments %}
+        <form
+            method="post"
+            action="{% url 'groups:assignment_end' ra.pk %}"
+            hx-post="{% url 'groups:assignment_end' ra.pk %}"
+            hx-target="#role-row-{{ item.role.pk }}"
+            hx-swap="outerHTML"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium shadow-xs dark:bg-[#0e1117]"
+        >
+            {% csrf_token %}
+            <span>{{ ra.member.full_name }}</span>
+            <button type="submit" class="cursor-pointer font-semibold text-red-600 hover:text-red-700 dark:text-red-400" title="Avsluta mandat">
+                ✕
+            </button>
+        </form>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form
+        method="post"
+        action="{% url 'groups:role_assign' item.role.pk %}"
+        hx-post="{% url 'groups:role_assign' item.role.pk %}"
+        hx-target="#role-row-{{ item.role.pk }}"
+        hx-swap="outerHTML"
+        class="flex flex-wrap items-center gap-2"
+    >
+        {% csrf_token %}
+        <select name="member_id" required class="lkss-input mt-0 max-w-xs">
+            <option value="">Välj medlem att tillsätta...</option>
+            {% for m in candidates %}
+            <option value="{{ m.pk }}">{{ m.full_name }}{% if m.voice_part %} ({{ m.voice_part }}){% endif %}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="lkss-btn-primary px-3 py-2 text-xs">
+            Tillsätt
+        </button>
+    </form>
+</div>

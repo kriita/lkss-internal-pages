@@ -479,3 +479,26 @@ def build_positions_overview(
         "filled_role_count": filled_role_count,
         "vacant_role_count": vacant_role_count,
     }
+
+
+def can_manage_positions(member: Member) -> bool:
+    """Return True if member can assign or end role mandates directly on /poster/."""
+    return (
+        member.is_superuser
+        or member.is_staff
+        or member_in_group(member, "styrelse")
+        or member_in_group(member, "valberedning")
+        or member_in_group(member, "webbgrupp")
+    )
+
+
+def build_single_role_item(role: Role, on_date: date | None = None) -> dict[str, object]:
+    """Build the display item dict for a single Role with its active RoleAssignments."""
+    target_date = on_date or timezone.localdate()
+    assignments = list(
+        RoleAssignment.objects.active(target_date)
+        .filter(role=role, member__deceased_date__isnull=True)
+        .select_related("member")
+        .order_by("member__last_name", "member__first_name")
+    )
+    return _build_role_item(role, {role.pk: assignments})

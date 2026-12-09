@@ -1,23 +1,23 @@
-<div class="px-5 py-3.5">
+<div id="role-row-{{ item.role.pk }}" class="px-5 py-3.5">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium text-slate-900">{{ item.role.name }}</span>
+                <span class="font-medium">{{ item.role.name }}</span>
                 {% if item.role.short_code %}
-                <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
+                <span class="rounded bg-[#f0ece1] px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
                     {{ item.role.short_code }}
                 </span>
                 {% endif %}
                 {% if item.role.email_address %}
-                <a href="mailto:{{ item.role.email_address }}" class="text-xs text-indigo-600 hover:underline">
+                <a href="mailto:{{ item.role.email_address }}" class="text-xs text-[#132238] hover:underline dark:text-[#e3bf66]">
                     {{ item.role.email_address }}
                 </a>
                 {% endif %}
             </div>
             {% if item.role.description or item.role.vu_contact %}
-            <details class="text-xs text-slate-500">
-                <summary class="cursor-pointer hover:text-slate-800">Uppdragsbeskrivning</summary>
-                <div class="mt-1 space-y-1 text-slate-600">
+            <details class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                <summary class="cursor-pointer hover:text-[#1c2128] dark:hover:text-white">Uppdragsbeskrivning</summary>
+                <div class="mt-1 space-y-1">
                     {% if item.role.description %}<p>{{ item.role.description }}</p>{% endif %}
                     {% if item.role.vu_contact %}<p>Kontakt i VU: {{ item.role.vu_contact }}</p>{% endif %}
                 </div>
@@ -27,24 +27,38 @@
 
         <div class="flex flex-wrap items-center gap-2">
             {% for ra in item.assignments %}
-            <a href="{% url 'members:profile' ra.member.pk %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
+            <a href="{% url 'members:profile' ra.member.pk %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60">
                 <span>{{ ra.member.full_name }}</span>
-                {% if ra.member.voice_part %}<span class="text-emerald-600">({{ ra.member.voice_part }})</span>{% endif %}
+                {% if ra.member.voice_part %}<span class="opacity-75">({{ ra.member.voice_part }})</span>{% endif %}
             </a>
             {% endfor %}
 
             {% if item.is_partially_vacant %}
-            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
+            <span class="rounded-full bg-[#ece9e0] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
                 {{ item.vacant_seats }} av {{ item.expected_seats }} vakant
             </span>
             {% elif item.is_vacant %}
-            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
-                Vakantsatt
+            <span class="rounded-full bg-[#ece9e0] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
+                Vakant
             </span>
             {% elif item.expected_seats == 0 and item.active_count == 0 %}
-            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
                 Tillsätts vid behov
             </span>
+            {% endif %}
+
+            {% if can_manage_positions %}
+            <button
+                type="button"
+                hx-get="{% url 'groups:role_edit' item.role.pk %}"
+                hx-target="#role-row-{{ item.role.pk }}"
+                hx-swap="outerHTML"
+                title="Redigera post"
+                aria-label="Redigera {{ item.role.name }}"
+                class="lkss-btn-icon"
+            >
+                ✎
+            </button>
             {% endif %}
         </div>
     </div>

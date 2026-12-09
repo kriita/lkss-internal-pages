@@ -1,28 +1,32 @@
-<section id="reglist-{{ reglist.pk }}" class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+<section id="reglist-{{ reglist.pk }}" class="lkss-card space-y-6 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2dccd] pb-4 dark:border-[#2a3344]">
         <div>
-            <h2 class="text-lg font-semibold text-slate-900">{{ reglist.name }}</h2>
+            <h2 class="text-lg font-semibold">{{ reglist.name }}</h2>
             {% if reglist.deadline %}
-            <p class="text-xs {% if deadline_passed %}text-red-600{% else %}text-slate-500{% endif %}">
+            <p class="text-xs {% if deadline_passed %}text-red-600 dark:text-red-400{% else %}text-[#575e6a] dark:text-[#9aa3b2]{% endif %}">
                 Sista anmälningsdag: {{ reglist.deadline|date:"Y-m-d H:i" }}
                 {% if deadline_passed %}(Passerad){% endif %}
             </p>
             {% endif %}
         </div>
-        {% if my_registration %}
-        <span class="rounded-full px-3 py-1 text-xs font-medium {% if my_registration.status == 'yes' %}bg-emerald-50 text-emerald-700{% elif my_registration.status == 'no' %}bg-red-50 text-red-700{% else %}bg-amber-50 text-amber-800{% endif %}">
+        {% if my_registration and my_registration.status != 'pending' %}
+        <span class="rounded-full px-3 py-1 text-xs font-medium {% if my_registration.status == 'yes' %}bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300{% elif my_registration.status == 'no' %}bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300{% else %}bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300{% endif %}">
             Ditt svar: {{ my_registration.get_status_display }}
+        </span>
+        {% elif my_registration and my_registration.status == 'pending' %}
+        <span class="rounded-full bg-[#ece9e0] px-3 py-1 text-xs font-medium text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]">
+            Ej svarat
         </span>
         {% endif %}
     </div>
 
     {% if saved_notice %}
-    <div class="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200">
         {{ saved_notice }}
     </div>
     {% endif %}
     {% if error_notice %}
-    <div class="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
         {{ error_notice }}
     </div>
     {% endif %}
@@ -34,21 +38,21 @@
         hx-post="{% url 'events:rsvp' reglist.pk %}"
         hx-target="#reglist-{{ reglist.pk }}"
         hx-swap="outerHTML"
-        class="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4"
+        class="lkss-surface space-y-3 p-4"
     >
         {% csrf_token %}
         <div class="flex flex-wrap gap-3">
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#d6cebc] bg-white px-3 py-2 text-sm font-medium dark:border-[#334055] dark:bg-[#0e1117]">
                 <input type="radio" name="status" value="yes" required {% if my_registration and my_registration.status == 'yes' %}checked{% endif %} class="text-emerald-600">
-                Kommer
+                Anmäl (Kommer)
             </label>
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#d6cebc] bg-white px-3 py-2 text-sm font-medium dark:border-[#334055] dark:bg-[#0e1117]">
                 <input type="radio" name="status" value="maybe" required {% if my_registration and my_registration.status == 'maybe' %}checked{% endif %} class="text-amber-600">
                 Kanske
             </label>
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#d6cebc] bg-white px-3 py-2 text-sm font-medium dark:border-[#334055] dark:bg-[#0e1117]">
                 <input type="radio" name="status" value="no" required {% if my_registration and my_registration.status == 'no' %}checked{% endif %} class="text-red-600">
-                Kan inte
+                Avanmäl (Kan inte)
             </label>
         </div>
 
@@ -58,49 +62,49 @@
                 name="comment"
                 value="{% if my_registration %}{{ my_registration.comment }}{% endif %}"
                 placeholder="{{ reglist.comment_label|default:'Kommentar' }} (valfritt)"
-                class="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                class="lkss-input mt-0"
             >
-            <button type="submit" class="shrink-0 cursor-pointer rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+            <button type="submit" class="lkss-btn-primary shrink-0">
                 Spara svar
             </button>
         </div>
     </form>
     {% else %}
-    <p class="rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+    <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-200">
         Sista anmälningsdag har passerat. Kontakta styrelsen eller en anmälningslisteadministratör för att ändra ditt svar.
     </p>
     {% endif %}
 
     <!-- Automatic voice-part headcount table -->
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wider text-slate-500">
+        <table class="min-w-full divide-y divide-[#e2dccd] text-left text-sm dark:divide-[#2a3344]">
+            <thead class="bg-[#f0ece1] text-xs font-medium uppercase tracking-wider text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
                 <tr>
                     <th class="px-3 py-2">Stämma</th>
-                    <th class="px-3 py-2 text-right text-emerald-700">Kommer</th>
-                    <th class="px-3 py-2 text-right text-amber-700">Kanske</th>
-                    <th class="px-3 py-2 text-right text-red-700">Kan inte</th>
-                    <th class="px-3 py-2 text-right text-slate-500">Ej svarat</th>
+                    <th class="px-3 py-2 text-right text-emerald-700 dark:text-emerald-300">Anmäld</th>
+                    <th class="px-3 py-2 text-right text-amber-700 dark:text-amber-300">Kanske</th>
+                    <th class="px-3 py-2 text-right text-red-700 dark:text-red-300">Avanmäld</th>
+                    <th class="px-3 py-2 text-right">Ej svarat</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
                 {% for row in voice_rows %}
                 <tr>
-                    <td class="px-3 py-1.5 font-medium text-slate-900">{{ row.label }}</td>
-                    <td class="px-3 py-1.5 text-right text-slate-700">{{ row.counts.yes }}</td>
-                    <td class="px-3 py-1.5 text-right text-slate-700">{{ row.counts.maybe }}</td>
-                    <td class="px-3 py-1.5 text-right text-slate-700">{{ row.counts.no }}</td>
-                    <td class="px-3 py-1.5 text-right text-slate-500">{{ row.counts.unanswered }}</td>
+                    <td class="px-3 py-1.5 font-medium">{{ row.label }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ row.counts.yes }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ row.counts.maybe }}</td>
+                    <td class="px-3 py-1.5 text-right">{{ row.counts.no }}</td>
+                    <td class="px-3 py-1.5 text-right text-[#575e6a] dark:text-[#9aa3b2]">{{ row.counts.unanswered }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
-            <tfoot class="border-t border-slate-200 bg-slate-50 font-semibold">
+            <tfoot class="border-t border-[#e2dccd] bg-[#f0ece1] font-semibold dark:border-[#2a3344] dark:bg-[#1e2533]">
                 <tr>
-                    <td class="px-3 py-2 text-slate-900">Totalt</td>
-                    <td class="px-3 py-2 text-right text-emerald-700">{{ totals.yes }}</td>
-                    <td class="px-3 py-2 text-right text-amber-700">{{ totals.maybe }}</td>
-                    <td class="px-3 py-2 text-right text-red-700">{{ totals.no }}</td>
-                    <td class="px-3 py-2 text-right text-slate-600">{{ totals.unanswered }}</td>
+                    <td class="px-3 py-2">Totalt</td>
+                    <td class="px-3 py-2 text-right text-emerald-700 dark:text-emerald-300">{{ totals.yes }}</td>
+                    <td class="px-3 py-2 text-right text-amber-700 dark:text-amber-300">{{ totals.maybe }}</td>
+                    <td class="px-3 py-2 text-right text-red-700 dark:text-red-300">{{ totals.no }}</td>
+                    <td class="px-3 py-2 text-right text-[#575e6a] dark:text-[#9aa3b2]">{{ totals.unanswered }}</td>
                 </tr>
             </tfoot>
         </table>
@@ -109,65 +113,88 @@
     <!-- Participant lists -->
     <div class="grid gap-4 md:grid-cols-3">
         <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Kommer ({{ yes_regs|length }})
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                Anmälda ({{ yes_regs|length }})
             </h3>
-            <ul class="mt-2 space-y-1 text-sm">
+            <ul class="mt-2 space-y-1.5 text-sm">
                 {% for reg in yes_regs %}
                 <li>
-                    <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium text-slate-800 hover:text-indigo-600">{{ reg.member.full_name }}</a>
-                    {% if reg.member.voice_part %}<span class="text-xs text-slate-400">({{ reg.member.voice_part }})</span>{% endif %}
-                    {% if reg.comment %}<p class="text-xs text-slate-500">{{ reg.comment }}</p>{% endif %}
+                    <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ reg.member.full_name }}</a>
+                    {% if reg.voice_part_snapshot or reg.member.voice_part %}<span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">({{ reg.voice_part_snapshot|default:reg.member.voice_part }})</span>{% endif %}
+                    {% if reg.replacing_member %}
+                    <span class="ml-1 rounded bg-[#f7eed7] px-1.5 py-0.5 text-[11px] font-medium text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                        ersätter {{ reg.replacing_member.first_name }}
+                    </span>
+                    {% endif %}
+                    {% if reg.comment %}<p class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">{{ reg.comment }}</p>{% endif %}
                 </li>
                 {% empty %}
-                <li class="text-xs text-slate-400">Inga ännu.</li>
+                <li class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">Inga ännu.</li>
                 {% endfor %}
             </ul>
         </div>
 
         <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-700">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 Kanske ({{ maybe_regs|length }})
             </h3>
-            <ul class="mt-2 space-y-1 text-sm">
+            <ul class="mt-2 space-y-1.5 text-sm">
                 {% for reg in maybe_regs %}
                 <li>
-                    <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium text-slate-800 hover:text-indigo-600">{{ reg.member.full_name }}</a>
-                    {% if reg.member.voice_part %}<span class="text-xs text-slate-400">({{ reg.member.voice_part }})</span>{% endif %}
-                    {% if reg.comment %}<p class="text-xs text-slate-500">{{ reg.comment }}</p>{% endif %}
+                    <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ reg.member.full_name }}</a>
+                    {% if reg.voice_part_snapshot or reg.member.voice_part %}<span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">({{ reg.voice_part_snapshot|default:reg.member.voice_part }})</span>{% endif %}
+                    {% if reg.comment %}<p class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">{{ reg.comment }}</p>{% endif %}
                 </li>
                 {% empty %}
-                <li class="text-xs text-slate-400">Inga.</li>
+                <li class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">Inga.</li>
                 {% endfor %}
             </ul>
         </div>
 
         <div>
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-red-700">
-                Kan inte ({{ no_regs|length }})
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-300">
+                Avanmälda ({{ no_regs|length }})
             </h3>
-            <ul class="mt-2 space-y-1 text-sm">
+            <ul class="mt-2 space-y-2 text-sm">
                 {% for reg in no_regs %}
                 <li>
-                    <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium text-slate-800 hover:text-indigo-600">{{ reg.member.full_name }}</a>
-                    {% if reg.member.voice_part %}<span class="text-xs text-slate-400">({{ reg.member.voice_part }})</span>{% endif %}
-                    {% if reg.comment %}<p class="text-xs text-slate-500">{{ reg.comment }}</p>{% endif %}
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                            <a href="{% url 'members:profile' reg.member.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ reg.member.full_name }}</a>
+                            {% if reg.voice_part_snapshot or reg.member.voice_part %}<span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">({{ reg.voice_part_snapshot|default:reg.member.voice_part }})</span>{% endif %}
+                        </span>
+                        {% if request.user.voice_part and request.user.voice_part == reg.member.voice_part and reg.member.pk != request.user.pk and reg.member.pk not in replaced_ids %}
+                        <form
+                            method="post"
+                            action="{% url 'events:rsvp_substitute' reglist.pk reg.member.pk %}"
+                            hx-post="{% url 'events:rsvp_substitute' reglist.pk reg.member.pk %}"
+                            hx-target="#reglist-{{ reglist.pk }}"
+                            hx-swap="outerHTML"
+                        >
+                            {% csrf_token %}
+                            <button type="submit" class="lkss-btn-gold px-2 py-0.5 text-[11px]">
+                                Hoppa in (ersätter {{ reg.member.first_name }})
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% if reg.comment %}<p class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">{{ reg.comment }}</p>{% endif %}
                 </li>
                 {% empty %}
-                <li class="text-xs text-slate-400">Inga.</li>
+                <li class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">Inga.</li>
                 {% endfor %}
             </ul>
         </div>
     </div>
 
     {% if unanswered_members %}
-    <details class="border-t border-slate-100 pt-3">
-        <summary class="cursor-pointer text-xs font-medium text-slate-600 hover:text-slate-900">
+    <details class="border-t border-[#e2dccd] pt-3 dark:border-[#2a3344]">
+        <summary class="cursor-pointer text-xs font-medium text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white">
             Visa ej svarat ({{ unanswered_members|length }})
         </summary>
         <div class="mt-2 flex flex-wrap gap-2 text-xs">
             {% for m in unanswered_members %}
-            <a href="{% url 'members:profile' m.pk %}" class="rounded bg-slate-100 px-2 py-1 text-slate-700 hover:bg-slate-200">
+            <a href="{% url 'members:profile' m.pk %}" class="rounded bg-[#f0ece1] px-2 py-1 hover:bg-[#e2dccd] dark:bg-[#1e2533] dark:hover:bg-[#2a3344]">
                 {{ m.full_name }}{% if m.voice_part %} ({{ m.voice_part }}){% endif %}
             </a>
             {% endfor %}

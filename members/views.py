@@ -2,14 +2,27 @@ from __future__ import annotations
 
 from django.contrib import messages
 from django.db.models import Case, IntegerField, Q, QuerySet, Value, When
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from config.csv_utils import csv_download_response
+from events.models import EventSlot, RegistrationStatus
 from groups.models import Group, GroupKind
-from groups.services import resolve_group_members
-from members.forms import MemberSelfEditForm
+from groups.services import (
+    member_in_group,
+    resolve_group_members,
+    resolve_mailing_list_recipients,
+)
+from members.forms import MemberAdminForm, MemberSelfEditForm
 from members.models import Member, MembershipStatus, VoicePart
+
+
+def can_manage_members(member: Member) -> bool:
+    """Return True if member can create/edit members and export directory CSVs."""
+    return (
+        member.is_superuser or member.is_staff or member_in_group(member, "matrikeladministratorer")
+    )
 
 
 def _search_members(query: str) -> QuerySet[Member]:
@@ -81,9 +94,10 @@ def _directory_stats() -> dict[str, object]:
     }
 
 
-def _build_directory_context(query: str) -> dict[str, object]:
+def _build_directory_context(query: str, user: Member) -> dict[str, object]:
     context: dict[str, object] = {
         "query": query,
+        "can_manage_members": can_manage_members(user),
         **_directory_stats(),
     }
     if query:
@@ -127,7 +141,7 @@ def _build_directory_context(query: str) -> dict[str, object]:
 def directory_view(request: HttpRequest) -> HttpResponse:
     """Searchable Matrikel directory with collapsible voice/role sections."""
     query = request.GET.get("q", "").strip()
-    context = _build_directory_context(query)
+    context = _build_directory_context(query, request.user)
     if request.htmx:
         return render(request, "members/partials/directory_results.html", context)
     return render(request, "members/directory.html", context)
@@ -147,11 +161,18 @@ def profile_view(request: HttpRequest, pk: int) -> HttpResponse:
         .select_related("role")
         .order_by("-end_date", "-start_date")
     )
-    tours = list(
-        Group.objects.filter(kind=GroupKind.TOUR, memberships__member=member).order_by(
-            "-year", "name"
-        )
+    tour_groups = list(
+        Group.objects.filter(kind=GroupKind.TOUR, memberships__member=member)
+        .prefetch_related("tour_events")
+        .order_by("-year", "name")
     )
+    tours = [
+        {
+            "group": tour,
+            "event": tour.tour_events.order_by("-start_at").first(),
+        }
+        for tour in tour_groups
+    ]
     other_groups = list(
         Group.objects.filter(
             kind__in=[GroupKind.MANUAL, GroupKind.CONTRACT_CHOIR],
@@ -161,25 +182,40 @@ def profile_view(request: HttpRequest, pk: int) -> HttpResponse:
 
     upcoming_registrations = list(
         member.registrations.filter(reglist__event__start_at__gte=now)
+        .exclude(status=RegistrationStatus.PENDING)
         .select_related("reglist", "reglist__event", "reglist__event__event_type")
         .order_by("reglist__event__start_at")[:10]
     )
     past_registrations = list(
         member.registrations.filter(reglist__event__start_at__lt=now)
+        .exclude(status=RegistrationStatus.PENDING)
         .select_related("reglist", "reglist__event", "reglist__event__event_type")
         .order_by("-reglist__event__start_at")[:10]
+    )
+    upcoming_slots = list(
+        EventSlot.objects.filter(member=member, event__start_at__gte=now)
+        .select_related("event", "event__event_type")
+        .order_by("event__start_at")[:10]
+    )
+    past_slots = list(
+        EventSlot.objects.filter(member=member, event__start_at__lt=now)
+        .select_related("event", "event__event_type")
+        .order_by("-event__start_at")[:10]
     )
 
     context = {
         "member": member,
         "is_own_profile": is_own_profile,
         "can_view_private": can_view_private,
+        "can_manage_members": can_manage_members(request.user),
         "active_roles": active_roles,
         "historical_roles": historical_roles,
         "tours": tours,
         "other_groups": other_groups,
         "upcoming_registrations": upcoming_registrations,
         "past_registrations": past_registrations,
+        "upcoming_slots": upcoming_slots,
+        "past_slots": past_slots,
     }
     return render(request, "members/profile.html", context)
 
@@ -201,3 +237,100 @@ def edit_profile_view(request: HttpRequest) -> HttpResponse:
         messages.success(request, "Din profil har uppdaterats.")
         return redirect("members:profile", pk=request.user.pk)
     return render(request, "members/edit_profile.html", {"form": form})
+
+
+def member_create_view(request: HttpRequest) -> HttpResponse:
+    """Create a new Member directly from Matrikel (Matrikeladministratörer / staff)."""
+    if not can_manage_members(request.user):
+        return HttpResponseForbidden("Du har inte behörighet att lägga till medlemmar.")
+
+    form = MemberAdminForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        created = form.save()
+        messages.success(request, f"{created.full_name} har lagts till i matrikeln.")
+        return redirect("members:profile", pk=created.pk)
+
+    return render(
+        request,
+        "members/member_admin_form.html",
+        {"form": form, "is_edit": False},
+    )
+
+
+def member_admin_edit_view(request: HttpRequest, pk: int) -> HttpResponse:
+    """Inline admin edit of a member's status, voice part, Musicum card, and groups."""
+    if not can_manage_members(request.user):
+        return HttpResponseForbidden("Du har inte behörighet att redigera medlemmar.")
+
+    member = get_object_or_404(Member, pk=pk)
+    form = MemberAdminForm(request.POST or None, instance=member)
+    if request.method == "POST" and form.is_valid():
+        updated = form.save()
+        messages.success(request, f"Uppgifterna för {updated.full_name} har sparats.")
+        return redirect("members:profile", pk=updated.pk)
+
+    return render(
+        request,
+        "members/member_admin_form.html",
+        {"form": form, "member": member, "is_edit": True},
+    )
+
+
+def export_members_csv_view(request: HttpRequest) -> HttpResponse:
+    """Export all members as UTF-8 BOM CSV (Matrikeladministratörer / staff)."""
+    if not can_manage_members(request.user):
+        return HttpResponseForbidden("Du har inte behörighet att exportera matrikeln.")
+
+    headers = [
+        "Förnamn",
+        "Efternamn",
+        "Smeknamn",
+        "E-post",
+        "Stämma",
+        "Körstatus",
+        "Starttermin",
+        "Pärmnummer",
+        "Mobil",
+        "Adress",
+        "Postadress",
+        "Allergier",
+        "Musicum-kort",
+        "Kortnummer",
+        "Mottar Fracktuellt",
+        "Avliden",
+    ]
+    rows = [
+        [
+            m.first_name,
+            m.last_name,
+            m.nickname,
+            m.email or "",
+            m.get_voice_part_display() if m.voice_part else "",
+            m.get_membership_status_display(),
+            m.start_term,
+            m.binder_number,
+            m.phone_mobile,
+            m.address_line1,
+            m.postal_address,
+            m.wont_eat,
+            m.get_musicum_card_type_display(),
+            m.musicum_card_number,
+            "Ja" if m.receives_fracktuellt else "Nej",
+            m.deceased_date.isoformat() if m.deceased_date else "",
+        ]
+        for m in Member.objects.all().order_by("last_name", "first_name")
+    ]
+    return csv_download_response("lkss-medlemmar.csv", headers, rows)
+
+
+def export_google_groups_csv_view(request: HttpRequest) -> HttpResponse:
+    """Export Google Groups bulk-import CSV for all groups with an email address."""
+    if not can_manage_members(request.user):
+        return HttpResponseForbidden("Du har inte behörighet att exportera Google Groups.")
+
+    headers = ["Group Email [Required]", "Member Email", "Member Role"]
+    rows = []
+    for group in Group.objects.exclude(email_address="").order_by("sort_order", "name"):
+        for email in resolve_mailing_list_recipients(group.email_address):
+            rows.append([group.email_address.lower(), email, "MEMBER"])
+    return csv_download_response("lkss-google-groups-import.csv", headers, rows)

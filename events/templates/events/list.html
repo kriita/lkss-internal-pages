@@ -4,60 +4,93 @@
 
 {% block content %}
 <div class="space-y-6">
-    <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+    <section class="lkss-card p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold text-slate-900">Kalendarium</h1>
-                <p class="mt-1 text-sm text-slate-600">
-                    Rep, konserter, alumnträffar och andra körhändelser.
+                <h1 class="text-2xl font-semibold">Kalendarium</h1>
+                <p class="mt-1 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+                    Rep, sjungningar, fester, resor och övriga körhändelser.
                 </p>
             </div>
-            {% if can_manage_events %}
-            <a href="{% url 'events:create' %}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
-                + Ny händelse
-            </a>
-            {% endif %}
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- View mode toggle: Lista / Månadskalender -->
+                <div class="inline-flex rounded-lg border border-[#d6cebc] bg-[#f0ece1] p-0.5 text-xs font-medium dark:border-[#334055] dark:bg-[#1e2533]">
+                    <a
+                        href="{% url 'events:list' %}?vy=lista&tid={{ period }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                        class="rounded-md px-3 py-1.5 transition {% if view_mode == 'lista' %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white{% endif %}"
+                    >
+                        Lista
+                    </a>
+                    <a
+                        href="{% url 'events:list' %}?vy=manad&manad={{ current_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                        class="rounded-md px-3 py-1.5 transition {% if view_mode == 'manad' %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white{% endif %}"
+                    >
+                        Månadskalender
+                    </a>
+                </div>
+
+                {% if can_manage_events %}
+                <a href="{% url 'events:create' %}" class="lkss-btn-primary">
+                    + Ny händelse
+                </a>
+                {% endif %}
+            </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
-            <div class="flex items-center gap-2">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2dccd] pt-4 text-sm dark:border-[#2a3344]">
+            <div class="flex flex-wrap items-center gap-2">
+                {% if view_mode == 'lista' %}
                 <a
-                    href="{% url 'events:list' %}?tid=kommande{% if type_slug %}&typ={{ type_slug }}{% endif %}"
-                    hx-get="{% url 'events:list' %}?tid=kommande{% if type_slug %}&typ={{ type_slug }}{% endif %}"
+                    href="{% url 'events:list' %}?vy=lista&tid=kommande{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                    hx-get="{% url 'events:list' %}?vy=lista&tid=kommande{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
                     hx-target="#event-list"
                     hx-push-url="true"
-                    class="rounded-md px-3 py-1.5 font-medium {% if period == 'kommande' %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+                    class="rounded-lg px-3 py-1.5 text-xs font-medium transition {% if period == 'kommande' %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}bg-[#f0ece1] text-[#1c2128] hover:bg-[#e5dfd0] dark:bg-[#1e2533] dark:text-[#ece8df] dark:hover:bg-[#263044]{% endif %}"
                 >
                     Kommande
                 </a>
                 <a
-                    href="{% url 'events:list' %}?tid=tidigare{% if type_slug %}&typ={{ type_slug }}{% endif %}"
-                    hx-get="{% url 'events:list' %}?tid=tidigare{% if type_slug %}&typ={{ type_slug }}{% endif %}"
+                    href="{% url 'events:list' %}?vy=lista&tid=tidigare{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                    hx-get="{% url 'events:list' %}?vy=lista&tid=tidigare{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
                     hx-target="#event-list"
                     hx-push-url="true"
-                    class="rounded-md px-3 py-1.5 font-medium {% if period == 'tidigare' %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+                    class="rounded-lg px-3 py-1.5 text-xs font-medium transition {% if period == 'tidigare' %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}bg-[#f0ece1] text-[#1c2128] hover:bg-[#e5dfd0] dark:bg-[#1e2533] dark:text-[#ece8df] dark:hover:bg-[#263044]{% endif %}"
                 >
                     Tidigare
+                </a>
+                {% endif %}
+
+                <a
+                    href="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if not only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                    class="rounded-lg border px-3 py-1.5 text-xs font-medium transition {% if only_expected %}border-[#b88c2e] bg-[#f7eed7] text-[#7c5812] dark:border-[#e3bf66] dark:bg-[#493714] dark:text-[#f0cf7d]{% else %}border-[#d6cebc] bg-transparent text-[#575e6a] hover:bg-[#f0ece1] dark:border-[#334055] dark:text-[#9aa3b2] dark:hover:bg-[#1e2533]{% endif %}"
+                >
+                    Endast förväntade
+                </a>
+                <a
+                    href="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if not only_unanswered %}&obesvarade=1{% endif %}"
+                    class="rounded-lg border px-3 py-1.5 text-xs font-medium transition {% if only_unanswered %}border-[#b88c2e] bg-[#f7eed7] text-[#7c5812] dark:border-[#e3bf66] dark:bg-[#493714] dark:text-[#f0cf7d]{% else %}border-[#d6cebc] bg-transparent text-[#575e6a] hover:bg-[#f0ece1] dark:border-[#334055] dark:text-[#9aa3b2] dark:hover:bg-[#1e2533]{% endif %}"
+                >
+                    Obesvarade
                 </a>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
                 <a
-                    href="{% url 'events:list' %}?tid={{ period }}"
-                    hx-get="{% url 'events:list' %}?tid={{ period }}"
+                    href="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                    hx-get="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
                     hx-target="#event-list"
                     hx-push-url="true"
-                    class="rounded-full px-3 py-1 text-xs font-medium {% if not type_slug %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+                    class="rounded-full px-3 py-1 text-xs font-medium transition {% if not type_slug %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}bg-[#f0ece1] text-[#1c2128] hover:bg-[#e5dfd0] dark:bg-[#1e2533] dark:text-[#ece8df] dark:hover:bg-[#263044]{% endif %}"
                 >
                     Alla typer
                 </a>
                 {% for et in event_types %}
                 <a
-                    href="{% url 'events:list' %}?tid={{ period }}&typ={{ et.slug }}"
-                    hx-get="{% url 'events:list' %}?tid={{ period }}&typ={{ et.slug }}"
+                    href="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}&typ={{ et.slug }}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                    hx-get="{% url 'events:list' %}?vy={{ view_mode }}&tid={{ period }}{% if view_mode == 'manad' %}&manad={{ current_ym }}{% endif %}&typ={{ et.slug }}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
                     hx-target="#event-list"
                     hx-push-url="true"
-                    class="rounded-full px-3 py-1 text-xs font-medium {% if type_slug == et.slug %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}"
+                    class="rounded-full px-3 py-1 text-xs font-medium transition {% if type_slug == et.slug %}bg-[#132238] text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% else %}bg-[#f0ece1] text-[#1c2128] hover:bg-[#e5dfd0] dark:bg-[#1e2533] dark:text-[#ece8df] dark:hover:bg-[#263044]{% endif %}"
                 >
                     {{ et.name }}
                 </a>
@@ -65,12 +98,12 @@
             </div>
         </div>
 
-        <details class="mt-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
-            <summary class="cursor-pointer font-medium text-slate-700 hover:text-slate-900">
+        <details class="lkss-surface mt-4 px-4 py-2.5 text-sm">
+            <summary class="cursor-pointer font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
                 Prenumerera i din kalender (.ics)
             </summary>
             <div class="mt-3 space-y-2">
-                <p class="text-xs text-slate-600">
+                <p class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
                     Klistra in din personliga kalenderlänk i Google Calendar, Apple Calendar eller Outlook. Dela inte länken med obehöriga.
                 </p>
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -79,11 +112,11 @@
                         readonly
                         value="{{ ical_url }}"
                         onclick="this.select()"
-                        class="block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-800"
+                        class="lkss-input mt-0 font-mono text-xs"
                     >
                     <form method="post" action="{% url 'events:regenerate_token' %}">
                         {% csrf_token %}
-                        <button type="submit" class="shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                        <button type="submit" class="lkss-btn-secondary shrink-0 text-xs">
                             Generera ny länk
                         </button>
                     </form>
@@ -93,7 +126,11 @@
     </section>
 
     <div id="event-list">
-        {% include "events/partials/event_list.html" %}
+        {% if view_mode == 'manad' %}
+            {% include "events/partials/event_month.html" %}
+        {% else %}
+            {% include "events/partials/event_list.html" %}
+        {% endif %}
     </div>
 </div>
 {% endblock %}

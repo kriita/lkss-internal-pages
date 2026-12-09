@@ -1,0 +1,134 @@
+<section id="slots-card-{{ event.pk }}" class="lkss-card space-y-5 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2dccd] pb-4 dark:border-[#2a3344]">
+        <div>
+            <h2 class="text-lg font-semibold">Stämplatser</h2>
+            <p class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                {{ filled_slots }} av {{ total_slots }} platser tillsatta. Du kan anmäla dig till en ledig plats i din egen stämma ({{ request.user.voice_part|default:"okänd" }}).
+            </p>
+        </div>
+        {% if my_slot %}
+        <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+            Din plats: {{ my_slot.get_voice_part_display }}
+        </span>
+        {% endif %}
+    </div>
+
+    {% if saved_notice %}
+    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200">
+        {{ saved_notice }}
+    </div>
+    {% endif %}
+    {% if error_notice %}
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
+        {{ error_notice }}
+    </div>
+    {% endif %}
+
+    {% if slot_rows %}
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for srow in slot_rows %}
+        <div class="flex items-center justify-between gap-3 rounded-lg border p-3.5 {% if srow.slot.member %}border-[#e2dccd] bg-[#fdfcf9] dark:border-[#2a3344] dark:bg-[#1e2533]/50{% else %}border-dashed border-[#b88c2e]/60 bg-[#f7f3e8]/40 dark:border-[#e3bf66]/50 dark:bg-[#1e2533]/20{% endif %}">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="rounded bg-[#132238] px-2 py-0.5 text-xs font-semibold text-white dark:bg-[#d4aa48] dark:text-[#0e1117]">
+                        {{ srow.slot.voice_part }}
+                    </span>
+                    {% if srow.slot.member %}
+                    <a href="{% url 'members:profile' srow.slot.member.pk %}" class="truncate text-sm font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+                        {{ srow.slot.member.full_name }}
+                    </a>
+                    {% else %}
+                    <span class="text-sm font-medium text-[#7c5812] dark:text-[#f0cf7d]">
+                        Ledig plats
+                    </span>
+                    {% endif %}
+                </div>
+                {% if srow.slot.is_substitute %}
+                <p class="mt-1 text-xs text-[#7c5812] dark:text-[#f0cf7d]">
+                    (ersätter {{ srow.slot.expected_member.first_name }})
+                </p>
+                {% elif not srow.slot.member and srow.slot.expected_member %}
+                <p class="mt-1 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                    Ordinarie: {{ srow.slot.expected_member.full_name }} (söker ersättare)
+                </p>
+                {% endif %}
+                {% if srow.slot.note %}
+                <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">{{ srow.slot.note }}</p>
+                {% endif %}
+            </div>
+
+            <div class="flex shrink-0 items-center gap-1">
+                {% if srow.can_claim %}
+                <form
+                    method="post"
+                    action="{% url 'events:slot_claim' srow.slot.pk %}"
+                    hx-post="{% url 'events:slot_claim' srow.slot.pk %}"
+                    hx-target="#slots-card-{{ event.pk }}"
+                    hx-swap="outerHTML"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="lkss-btn-gold px-2.5 py-1 text-xs">
+                        Anmäl
+                    </button>
+                </form>
+                {% elif srow.can_unclaim %}
+                <form
+                    method="post"
+                    action="{% url 'events:slot_unclaim' srow.slot.pk %}"
+                    hx-post="{% url 'events:slot_unclaim' srow.slot.pk %}"
+                    hx-target="#slots-card-{{ event.pk }}"
+                    hx-swap="outerHTML"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="lkss-btn-secondary px-2.5 py-1 text-xs">
+                        Avanmäl
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if can_manage_events %}
+                <form
+                    method="post"
+                    action="{% url 'events:slot_delete' srow.slot.pk %}"
+                    hx-post="{% url 'events:slot_delete' srow.slot.pk %}"
+                    hx-target="#slots-card-{{ event.pk }}"
+                    hx-swap="outerHTML"
+                >
+                    {% csrf_token %}
+                    <button type="submit" title="Ta bort plats" aria-label="Ta bort plats" class="lkss-btn-icon text-red-600 dark:text-red-400">
+                        ✕
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-[#575e6a] dark:text-[#9aa3b2]">Inga stämplatser inlagda ännu.</p>
+    {% endif %}
+
+    {% if can_manage_events %}
+    <form
+        method="post"
+        action="{% url 'events:slot_add' event.pk %}"
+        hx-post="{% url 'events:slot_add' event.pk %}"
+        hx-target="#slots-card-{{ event.pk }}"
+        hx-swap="outerHTML"
+        class="lkss-surface flex flex-wrap items-end gap-3 p-4"
+    >
+        {% csrf_token %}
+        <div>
+            <label class="block text-xs font-medium text-[#575e6a] dark:text-[#9aa3b2]">Lägg till stämma</label>
+            {{ slot_add_form.voice_part }}
+        </div>
+        <div class="min-w-48 flex-1">
+            <label class="block text-xs font-medium text-[#575e6a] dark:text-[#9aa3b2]">Notering (valfritt)</label>
+            {{ slot_add_form.note }}
+        </div>
+        <button type="submit" class="lkss-btn-secondary text-xs">
+            + Lägg till plats
+        </button>
+    </form>
+    {% endif %}
+</section>

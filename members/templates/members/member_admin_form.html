@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Redigera {{ member.full_name }}{% else %}Ny medlem{% endif %} — LKSS Internwebb{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-semibold">
+            {% if is_edit %}Redigera medlem: {{ member.full_name }}{% else %}Lägg till ny medlem{% endif %}
+        </h1>
+        <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary">
+            Avbryt
+        </a>
+    </div>
+
+    <form method="post" class="lkss-card space-y-6 p-6">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label for="{{ form.first_name.id_for_label }}" class="block text-sm font-medium">{{ form.first_name.label }}</label>
+                {{ form.first_name }}
+                {% if form.first_name.errors %}<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.first_name.errors|join:", " }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="{{ form.last_name.id_for_label }}" class="block text-sm font-medium">{{ form.last_name.label }}</label>
+                {{ form.last_name }}
+                {% if form.last_name.errors %}<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.last_name.errors|join:", " }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="{{ form.nickname.id_for_label }}" class="block text-sm font-medium">{{ form.nickname.label }}</label>
+                {{ form.nickname }}
+            </div>
+            <div>
+                <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% if form.email.errors %}<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.email.errors|join:", " }}</p>{% endif %}
+            </div>
+            <div>
+                <label for="{{ form.voice_part.id_for_label }}" class="block text-sm font-medium">{{ form.voice_part.label }}</label>
+                {{ form.voice_part }}
+            </div>
+            <div>
+                <label for="{{ form.membership_status.id_for_label }}" class="block text-sm font-medium">{{ form.membership_status.label }}</label>
+                {{ form.membership_status }}
+            </div>
+            <div>
+                <label for="{{ form.start_term.id_for_label }}" class="block text-sm font-medium">{{ form.start_term.label }}</label>
+                {{ form.start_term }}
+            </div>
+            <div>
+                <label for="{{ form.binder_number.id_for_label }}" class="block text-sm font-medium">{{ form.binder_number.label }}</label>
+                {{ form.binder_number }}
+            </div>
+            <div>
+                <label for="{{ form.member_date.id_for_label }}" class="block text-sm font-medium">{{ form.member_date.label }}</label>
+                {{ form.member_date }}
+            </div>
+            <div>
+                <label for="{{ form.deceased_date.id_for_label }}" class="block text-sm font-medium">{{ form.deceased_date.label }}</label>
+                {{ form.deceased_date }}
+            </div>
+            <div>
+                <label for="{{ form.musicum_card_type.id_for_label }}" class="block text-sm font-medium">{{ form.musicum_card_type.label }}</label>
+                {{ form.musicum_card_type }}
+            </div>
+            <div>
+                <label for="{{ form.musicum_card_number.id_for_label }}" class="block text-sm font-medium">{{ form.musicum_card_number.label }}</label>
+                {{ form.musicum_card_number }}
+            </div>
+            <div class="sm:col-span-2">
+                <label for="{{ form.member_groups.id_for_label }}" class="block text-sm font-medium">{{ form.member_groups.label }}</label>
+                {{ form.member_groups }}
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form.receives_fracktuellt }}
+                <label for="{{ form.receives_fracktuellt.id_for_label }}" class="text-sm">{{ form.receives_fracktuellt.label }}</label>
+            </div>
+            <div class="flex items-center gap-2">
+                {{ form.is_active }}
+                <label for="{{ form.is_active.id_for_label }}" class="text-sm">{{ form.is_active.label }}</label>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 border-t border-[#e2dccd] pt-4 dark:border-[#2a3344]">
+            <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary">
+                Avbryt
+            </a>
+            <button type="submit" class="lkss-btn-primary">
+                {% if is_edit %}Spara ändringar{% else %}Skapa medlem{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

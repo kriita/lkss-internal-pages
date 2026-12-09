@@ -1,0 +1,78 @@
+<section class="lkss-card p-5">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-semibold">
+            {{ month_calendar.month_name }} {{ month_calendar.year }}
+        </h2>
+        <div class="flex items-center gap-2">
+            <a
+                href="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.prev_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-get="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.prev_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-target="#event-list"
+                hx-push-url="true"
+                class="lkss-btn-secondary px-3 py-1 text-xs"
+            >
+                ← Föregående
+            </a>
+            <a
+                href="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.today_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-get="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.today_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-target="#event-list"
+                hx-push-url="true"
+                class="lkss-btn-secondary px-3 py-1 text-xs"
+            >
+                Idag
+            </a>
+            <a
+                href="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.next_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-get="{% url 'events:list' %}?vy=manad&manad={{ month_calendar.next_ym }}{% if type_slug %}&typ={{ type_slug }}{% endif %}{% if only_expected %}&forvantade=1{% endif %}{% if only_unanswered %}&obesvarade=1{% endif %}"
+                hx-target="#event-list"
+                hx-push-url="true"
+                class="lkss-btn-secondary px-3 py-1 text-xs"
+            >
+                Nästa →
+            </a>
+        </div>
+    </div>
+
+    <div class="hidden grid-cols-7 gap-px overflow-hidden rounded-lg border border-[#e2dccd] bg-[#e2dccd] md:grid dark:border-[#2a3344] dark:bg-[#2a3344]">
+        {% for day_name in month_calendar.weekdays %}
+        <div class="bg-[#f0ece1] px-2 py-2 text-center text-xs font-semibold uppercase tracking-wider text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
+            {{ day_name }}
+        </div>
+        {% endfor %}
+
+        {% for week in month_calendar.weeks %}
+            {% for cell in week %}
+            <div class="min-h-28 p-2 {% if cell.in_month %}bg-[#fdfcf9] dark:bg-[#171c26]{% else %}bg-[#f5f2ea]/70 text-[#575e6a]/70 dark:bg-[#0e1117]/70 dark:text-[#9aa3b2]/50{% endif %} {% if cell.is_today %}ring-2 ring-inset ring-[#b88c2e] dark:ring-[#e3bf66]{% endif %}">
+                <div class="mb-1 flex items-center justify-between text-xs">
+                    <span class="font-semibold {% if cell.is_today %}rounded-full bg-[#132238] px-1.5 py-0.5 text-white dark:bg-[#d4aa48] dark:text-[#0e1117]{% endif %}">
+                        {{ cell.date.day }}
+                    </span>
+                </div>
+                <div class="space-y-1">
+                    {% for row in cell.rows %}
+                    <a
+                        href="{% url 'events:detail' row.event.pk %}"
+                        class="block truncate rounded px-1.5 py-0.5 text-[11px] font-medium transition hover:opacity-85 lkss-badge-{{ row.event.event_type.slug }} {% if row.is_expected %}ring-1 ring-[#b88c2e] dark:ring-[#e3bf66]{% endif %}"
+                        title="{{ row.event.start_at|date:'H:i' }} {{ row.event.title }}"
+                    >
+                        {% if not row.event.is_all_day %}{{ row.event.start_at|date:"H:i" }} {% endif %}{{ row.event.title }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% endfor %}
+    </div>
+
+    <!-- Mobile fallback list for the selected month -->
+    <div class="space-y-2 md:hidden">
+        {% for row in event_rows %}
+            {% include "events/partials/event_row.html" with row=row %}
+        {% empty %}
+        <p class="py-6 text-center text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+            Inga händelser denna månad.
+        </p>
+        {% endfor %}
+    </div>
+</section>

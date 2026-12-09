@@ -5,17 +5,17 @@
 {% block content %}
 <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <a href="{% url 'events:list' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <a href="{% url 'events:list' %}" class="lkss-btn-secondary">
             ← Tillbaka till Kalendarium
         </a>
         {% if can_manage_events %}
         <div class="flex items-center gap-2">
-            <a href="{% url 'events:edit' event.pk %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                Redigera
+            <a href="{% url 'events:edit' event.pk %}" class="lkss-btn-secondary">
+                ✎ Redigera
             </a>
             <form method="post" action="{% url 'events:delete' event.pk %}" onsubmit="return confirm('Vill du ta bort händelsen?');">
                 {% csrf_token %}
-                <button type="submit" class="cursor-pointer rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100">
+                <button type="submit" class="lkss-btn-danger">
                     Ta bort
                 </button>
             </form>
@@ -23,23 +23,28 @@
         {% endif %}
     </div>
 
-    <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+    <section class="lkss-card p-6">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+            <span class="rounded px-2.5 py-0.5 text-xs font-medium lkss-badge-{{ event.event_type.slug }}">
                 {{ event.event_type.name }}
             </span>
             {% if event.visibility == 'groups' %}
-            <span class="rounded bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+            <span class="rounded bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                 Begränsad:
                 {% for g in event.audience_groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
             </span>
             {% endif %}
+            {% if event.tour_group %}
+            <span class="rounded bg-[#e3f2eb] px-2.5 py-0.5 text-xs font-medium text-[#17593c] dark:bg-[#153d2c] dark:text-[#8ad9b4]">
+                Resa/turné: {{ event.tour_group.name }}
+            </span>
+            {% endif %}
         </div>
-        <h1 class="mt-2 text-2xl font-bold text-slate-900">{{ event.title }}</h1>
+        <h1 class="mt-2 text-2xl font-bold">{{ event.title }}</h1>
         <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
-                <dt class="font-medium text-slate-500">Tid</dt>
-                <dd class="text-slate-900">
+                <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Tid</dt>
+                <dd>
                     {% if event.is_all_day %}
                         {{ event.start_at|date:"Y-m-d" }} – {{ event.end_at|date:"Y-m-d" }} (Heldag)
                     {% else %}
@@ -48,23 +53,29 @@
                 </dd>
             </div>
             <div>
-                <dt class="font-medium text-slate-500">Plats</dt>
-                <dd class="text-slate-900">{{ event.location|default:"—" }}</dd>
+                <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Plats</dt>
+                <dd>{{ event.location|default:"—" }}</dd>
             </div>
         </dl>
         {% if event.description %}
-        <div class="mt-4 border-t border-slate-100 pt-4 text-sm whitespace-pre-line text-slate-700">
+        <div class="mt-4 border-t border-[#e2dccd] pt-4 text-sm whitespace-pre-line dark:border-[#2a3344]">
             {{ event.description }}
         </div>
         {% endif %}
     </section>
 
+    {% if slots_context %}
+        {% include "events/partials/slots_card.html" with event=slots_context.event slot_rows=slots_context.slot_rows my_slot=slots_context.my_slot total_slots=slots_context.total_slots filled_slots=slots_context.filled_slots can_manage_events=slots_context.can_manage_events slot_add_form=slots_context.slot_add_form saved_notice=slots_context.saved_notice error_notice=slots_context.error_notice %}
+    {% endif %}
+
     {% for reglist_ctx in reglist_contexts %}
-        {% include "events/partials/reglist_card.html" with reglist=reglist_ctx.reglist voice_rows=reglist_ctx.voice_rows totals=reglist_ctx.totals yes_regs=reglist_ctx.yes_regs maybe_regs=reglist_ctx.maybe_regs no_regs=reglist_ctx.no_regs unanswered_members=reglist_ctx.unanswered_members my_registration=reglist_ctx.my_registration deadline_passed=reglist_ctx.deadline_passed can_rsvp=reglist_ctx.can_rsvp saved_notice=reglist_ctx.saved_notice error_notice=reglist_ctx.error_notice %}
+        {% include "events/partials/reglist_card.html" with reglist=reglist_ctx.reglist voice_rows=reglist_ctx.voice_rows totals=reglist_ctx.totals yes_regs=reglist_ctx.yes_regs maybe_regs=reglist_ctx.maybe_regs no_regs=reglist_ctx.no_regs replaced_ids=reglist_ctx.replaced_ids unanswered_members=reglist_ctx.unanswered_members my_registration=reglist_ctx.my_registration deadline_passed=reglist_ctx.deadline_passed can_rsvp=reglist_ctx.can_rsvp saved_notice=reglist_ctx.saved_notice error_notice=reglist_ctx.error_notice %}
     {% empty %}
-    <section class="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-xs">
-        Ingen anmälningslista är aktiverad för denna händelse.
-    </section>
+        {% if not slots_context %}
+        <section class="lkss-card p-5 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+            Ingen anmälningslista är aktiverad för denna händelse.
+        </section>
+        {% endif %}
     {% endfor %}
 </div>
 {% endblock %}

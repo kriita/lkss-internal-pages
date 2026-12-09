@@ -1,0 +1,33 @@
+<div id="home-slot-{{ sitem.open_slot.pk }}" class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded px-2 py-0.5 text-xs font-medium lkss-badge-{{ sitem.event.event_type.slug }}">
+                {{ sitem.event.event_type.name }}
+            </span>
+            <a href="{% url 'events:detail' sitem.event.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+                {{ sitem.event.title }}
+            </a>
+            <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                ({{ sitem.open_count }} ledig {{ sitem.open_slot.voice_part }})
+            </span>
+        </div>
+        <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+            {{ sitem.event.start_at|date:"Y-m-d H:i" }}{% if sitem.event.location %} · {{ sitem.event.location }}{% endif %}
+        </p>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+        <form
+            method="post"
+            action="{% url 'events:slot_claim' sitem.open_slot.pk %}?ctx=home_slot"
+            hx-post="{% url 'events:slot_claim' sitem.open_slot.pk %}?ctx=home_slot"
+            hx-target="#home-slot-{{ sitem.open_slot.pk }}"
+            hx-swap="outerHTML"
+        >
+            {% csrf_token %}
+            <button type="submit" class="lkss-btn-gold px-3 py-1 text-xs">
+                Anmäl ({{ sitem.open_slot.voice_part }})
+            </button>
+        </form>
+    </div>
+</div>

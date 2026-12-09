@@ -4,32 +4,48 @@
 
 {% block content %}
 <div class="space-y-6">
-    <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
+    <section class="lkss-card p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold text-slate-900">Matrikel</h1>
-                <p class="mt-1 text-sm text-slate-600">
+                <h1 class="text-2xl font-semibold">Matrikel</h1>
+                <p class="mt-1 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
                     Sök bland medlemmar eller bläddra per stämma och funktionärsgrupp.
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2 text-xs font-medium text-slate-700">
-                <span class="rounded-full bg-indigo-50 px-3 py-1 text-indigo-700">
-                    Kören: {{ koren_count }}
-                </span>
-                <span class="rounded-full bg-slate-100 px-3 py-1">T1: {{ voice_counts.T1 }}</span>
-                <span class="rounded-full bg-slate-100 px-3 py-1">T2: {{ voice_counts.T2 }}</span>
-                <span class="rounded-full bg-slate-100 px-3 py-1">B1: {{ voice_counts.B1 }}</span>
-                <span class="rounded-full bg-slate-100 px-3 py-1">B2: {{ voice_counts.B2 }}</span>
-                {% if on_leave_count %}
-                <span class="rounded-full bg-amber-50 px-3 py-1 text-amber-800">
-                    Tjänstlediga: {{ on_leave_count }}
-                </span>
-                {% endif %}
-                <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
-                    Aktiva totalt: {{ aktiva_count }}
-                </span>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+                    <span class="rounded-full bg-[#e8eef7] px-3 py-1 text-[#1d3354] dark:bg-[#1d3354]/60 dark:text-[#b6cff5]">
+                        Kören: {{ koren_count }}
+                    </span>
+                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">T1: {{ voice_counts.T1 }}</span>
+                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">T2: {{ voice_counts.T2 }}</span>
+                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">B1: {{ voice_counts.B1 }}</span>
+                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">B2: {{ voice_counts.B2 }}</span>
+                    {% if on_leave_count %}
+                    <span class="rounded-full bg-[#f7eed7] px-2.5 py-1 text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                        Tjänstlediga: {{ on_leave_count }}
+                    </span>
+                    {% endif %}
+                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        Aktiva totalt: {{ aktiva_count }}
+                    </span>
+                </div>
             </div>
         </div>
+
+        {% if can_manage_members %}
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#e2dccd] pt-3 dark:border-[#2a3344]">
+            <a href="{% url 'members:create' %}" class="lkss-btn-primary px-3 py-1.5 text-xs">
+                + Ny medlem
+            </a>
+            <a href="{% url 'members:export_csv' %}" class="lkss-btn-secondary px-3 py-1.5 text-xs">
+                Exportera CSV
+            </a>
+            <a href="{% url 'members:export_google_groups' %}" class="lkss-btn-secondary px-3 py-1.5 text-xs">
+                Exportera Google Groups-CSV
+            </a>
+        </div>
+        {% endif %}
 
         <form method="get" action="{% url 'members:directory' %}" class="mt-4 flex gap-2">
             <label for="matrikel-search" class="sr-only">Sök i matrikeln</label>
@@ -44,9 +60,9 @@
                 hx-target="#directory-results"
                 hx-swap="innerHTML"
                 hx-push-url="true"
-                class="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
+                class="lkss-input mt-0"
             >
-            <button type="submit" class="shrink-0 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+            <button type="submit" class="lkss-btn-primary shrink-0">
                 Sök
             </button>
         </form>

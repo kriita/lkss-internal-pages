@@ -1,0 +1,6 @@
+<div class="flex items-center justify-between py-2.5 text-sm">
+    <span class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">{{ title }}</span>
+    <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+        {% if status_label %}{{ status_label }}{% elif reg %}{{ reg.get_status_display }}{% else %}Sparad{% endif %}
+    </span>
+</div>
