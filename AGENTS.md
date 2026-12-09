@@ -5,46 +5,47 @@ New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare
 > **Primary goal:** Ship a clean, maintainable, zero-slop v1 by **March–April 2027** that any future student *Webbmästare* (*efterträdare*) can understand and maintain in an afternoon.
 
 ## 1. Tech Stack & Architecture
-- **Framework:** Fullstack **Python / Django** (server-rendered templates + **HTMX** + **Tailwind CSS**). No split SPA/React frontend.
+- **Framework:** Fullstack **Python 3.15 / Django 6.1** (server-rendered templates + **HTMX** + **Tailwind CSS v4** via `django-tailwind-cli`). Target **Django 6.2 LTS** at release in April 2027. No split SPA/React frontend.
 - **Package Manager:** `uv` (`pyproject.toml` + `uv.lock`).
-- **Database:** **PostgreSQL** (Docker Compose locally; Heroku Postgres in production).
+- **Database:** **PostgreSQL** (`compose.yaml` locally; Heroku Postgres in production; SQLite fallback in dev/tests when `DATABASE_URL` is unset).
 - **Auth:** `django-allauth` (Email + Password with Argon2 + `django-axes`; password-reset onboarding for migrated members — never port legacy SHA1 hashes).
-- **Storage:** **AWS S3** via `django-storages` (reusing LKSS's existing S3 setup; Heroku disk is ephemeral).
-- **Email:** **Resend** (transactional emails: password resets, invites, event reminders).
+  - **Allauth gotcha:** Keep `ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]` in `config/settings.py` (without `password1*`, allauth drops the password field and redirects logins to `/accounts/login/code/confirm/`). Keep `templates/allauth/layouts/base.html` styled.
+- **Tailwind CSS:** Source is `assets/css/input.css` (outside `STATICFILES_DIRS`); compiled output is `static/css/output.css` (gitignored).
+- **Storage:** **AWS S3 / R2** via `django-storages` for member portrait photos (Heroku disk is ephemeral; do not use Google Drive for app image hosting). Google Shared Drives can be linked for sheet music/minutes.
+- **Email:** **Resend** (`django-anymail`) for transactional portal emails; **Google Workspace for Nonprofits + Google Groups** is the target for `@lkss.se` mailing lists (with Admin CSV export and documented legacy `mailhook` contract in `docs/mailhook-compatibility.md`).
 - **Deployment:** **Heroku** (`Procfile`, `gunicorn`, `whitenoise`, `dj-database-url`).
-- **Locale:** Swedish UI (`sv-SE`), timezone `Europe/Stockholm`.
+- **Locale:** Swedish UI (`sv`), timezone `Europe/Stockholm`.
 
-## 2. Scope Discipline (v1 vs. v2)
+## 2. Domain Model & Scope (v1 vs. v2)
+- **Single `Member` auth model (`AUTH_USER_MODEL = "members.Member"`):**
+  - Nullable unique `email` (`""` normalized to `None`), `membership_status` (`ACTIVE`, `ON_LEAVE`, `ALUMNUS`, `HONORARY`, `FRIEND`), orthogonal `deceased_date` (`is_deceased` property; auto-sets `is_active=False`), `receives_fracktuellt`, `musicum_card_type` (`NONE`/`PERSONAL`/`CHOIR_ISSUED`) + `musicum_card_number`, `personal_number` (admin/self-only), `calendar_token`.
+- **Roles & Pure Additive Derived Groups (`groups`):**
+  - Time-bounded `RoleAssignment(start_date, end_date)` on `Role`; zero subtraction rules on derived `Group`s (`SystemRule` + additive `included_roles`/`included_groups`).
 - **Strictly in v1:**
-  1. **Login wall at `/`** (internal portal only; no public pages).
-  2. **Medlemsmatrikel & Rich Member Profiles (VVP-inspired):**
-     - Searchable directory with collapsible role/stämma sections (`T1`, `T2`, `B1`, `B2`, `Dirigenter`, `Styrelse`, `Tjänstlediga`, `Gamlingar`, `Hedersmedlemmar`, etc.) and active counts.
-     - Member profile page ("Kjamiz-style"): photo, contact info + Swish deep-link, voice part, `binder_number`, `start_term`, `notable_skills`, `wont_eat`, current & historical time-bounded roles (`start_date`/`end_date`), tours/groups, upcoming/past events, self-service edit.
-     - Login allowed for `Aktiv`, `Tjänstledig`, and `Alumn/Gamling`.
-  3. **Events & Anmälan (`Kalendarium` + `Anmälningslistor`):**
-     - Event types (`Rep`, `Konsert`, `Alumnevent`, `Övrigt`) + audience targeting (e.g. `Kören`, `Aktiva`, `Alla inkl. Gamlingar`).
-     - RSVP (`Kommer` / `Kan inte` / `Kanske`) + free-text comment + deadline + automatic T1/T2/B1/B2 headcounts.
-     - **No sittningsanmälan / party forms in v1** (handled externally via Google Forms).
-  4. **Calendar Feed:** Per-user token-authenticated `.ics` subscription feed (preserving existing `calendar_token` support).
-  5. **Board Admin:** Customized Django Admin for members, roles/groups, events, signups, and CSV exports.
-  6. **Legacy Data Migration:** Repeatable, idempotent management command importing from a `legacyweb` MySQL dump (users, groups/roles, events, reglists).
-  7. **`mailhook` Compatibility Plan:** Account for LKSS's AWS Lambda `mailhook` (currently queries `legacyapi` for group/user emails) before production cutover.
-- **Parked in `BACKLOG.md` (do NOT build in v1, but keep schema clean for them):**
-  - Achievements / Utmärkelser, Citatbok (quotes), rich attendance statistics, sheet music/filestore migration, public pages, OAuth login.
+  1. **Login wall at `/`** (Django `LoginRequiredMiddleware`; login allowed for `ACTIVE`, `ON_LEAVE`, `ALUMNUS`, `HONORARY` with email).
+  2. **Medlemsmatrikel & Kjamiz-style Profiles:** HTMX live search, collapsible sections, Swish deep-links, GDPR-gated private fields, self-service edit.
+  3. **Poster (Funktionärer & Vakanser):** View of Styrelse, VU, etc., and vacant (*vakantsatta*) roles (diffed against *Arbetsordning 2027*).
+  4. **Kalendarium & Anmälningslistor:** Event types, audience targeting, bundled signup toggle on events, HTMX RSVP + automatic T1/T2/B1/B2 headcounts. No *sittningsanmälan* in v1.
+  5. **Calendar Feed:** Per-user token-authenticated `.ics` feed (`/kalender/prenumerera/<token>/lkss.ics` + legacy `/icalendar.php/<legacy_id>/<token>/lkss.ics`).
+  6. **Board Admin & CSV Exports:** Django Admin + UTF-8 BOM CSV exports (including Google Groups bulk-import CSV).
+  7. **Legacy MySQL Migration:** `import_legacy_mysql` management command (`--dry-run` + idempotent re-runs).
+- **Parked in `BACKLOG.md` (do NOT build in v1):**
+  - Utmärkelser, Citatbok, attendance stats, Google Groups API sync, Shared Drive integration, public pages, Google OAuth.
 
 ## 3. Reference Repositories (Read-Only)
 - Legacy LKSS PHP site, MySQL schema & group audit: `../internwebb/legacyweb/config/schema.sql`, `../internwebb/befintliga grupper.md`, `../internwebb/mailhook/`
-- Scrapped FastAPI attempt (for domain reference only): `../backend/`
+- Scrapped FastAPI attempt (domain reference only): `../backend/`
 - UI/UX inspiration for Matrikel & Member Profiles: `../../vvp/frontend/src/App/Views/Matrikel/` & `Kjamiz/`
 
-## 4. Coding & Anti-Slop Rules
+## 4. Coding, Testing & Maintenance Rules
 - Prefer Django built-ins and boring, explicit code over premature abstractions or extra dependencies.
-- Keep models, views, and templates organized cleanly by domain app (`members`, `events`, `groups`, `migration`).
-- Every bug fix starts with a failing `pytest` test; every new feature includes model/view/permission tests.
-- Run `uv run ruff check .`, `uv run ruff format --check .`, and `uv run pytest` before considering any slice done.
+- Keep models, views, and templates organized cleanly by domain app (`members`, `groups`, `events`, `migration`).
+- **Update `AGENTS.md` and workspace skills (`.agents/skills/`)** whenever architectural patterns, tooling, or gotchas change.
+- **Write focused, non-bloaty `pytest` tests (`pytest-django` + `factory_boy`) along the way:** every bug fix starts with a failing test; every feature includes model/view/permission/GDPR tests.
+- Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run python manage.py check`, `uv run python manage.py makemigrations --check --dry-run`, and `uv run pytest` before considering any slice done.
 - Document architectural decisions in `docs/decisions.md` and keep `docs/handoff.md` updated for the next *Webbmästare*.
 
 ## 5. Strict Privacy (GDPR) & Secret Hygiene
-- **Never commit real member data (PII)** — no SQL dumps, real names, emails, phone numbers, or *personnummer* in Git or test fixtures. Use synthetic Swedish seed data (`factory_boy` / `Faker('sv_SE')`) for dev and tests.
+- **Never commit real member data (PII)** — no SQL dumps, real names, emails, phone numbers, or *personnummer* in Git or test fixtures. Use synthetic `@lkss.test` data (`factory_boy` / `Faker('sv_SE')`) for dev and tests.
 - **Never commit secrets:** `.env`, AWS keys, Resend keys, Heroku tokens, or `SECRET_KEY` must stay gitignored; maintain `.env.example` with placeholders.
 - **Never run commands against production Heroku/AWS** without explicit user confirmation.
