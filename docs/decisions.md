@@ -1,0 +1,31 @@
+# Arkitekturella beslut (`docs/decisions.md`)
+
+Detta dokument loggar centrala teknik- och designbeslut för LKSS Internwebb så att framtida *Webbmästare* snabbt förstår *varför* systemet ser ut som det gör.
+
+## ADR-001: Python 3.15 + Django 6.1 → 6.2 LTS
+- **Beslut:** Bygg med Python 3.15 (Herokus standardversion, säkerhetsstöd till 2031) och Django 6.1, med planerad uppgradering till **Django 6.2 LTS** när den släpps i april 2027 (stöd till april 2030).
+- **Varför:** Python 3.15 stöds fullt ut från Django 6.1, och att gå från 6.1 → 6.2 LTS inför driftsättning är en liten, smärtfri uppgradering som ger tre års långtidsstöd.
+
+## ADR-002: En gemensam `members.Member`-modell som `AUTH_USER_MODEL`
+- **Beslut:** `members.Member` är både användarkonto (`AbstractBaseUser`) och körmedlem, med `email = EmailField(unique=True, null=True, blank=True)`.
+- **Varför:** Undviker en extra 1-till-1-tabell, ger ett enda gränssnitt i Django Admin och gör att alla relationer (`RoleAssignment`, `Registration`, framtida `Quote`/`Achievement`) pekar direkt på `Member`. Nullbara e-postadresser gör att äldre/avlidna medlemmar utan e-post kan lagras utan fejkadresser.
+
+## ADR-003: Ortogonalt `deceased_date` i stället för status "Avliden"
+- **Beslut:** `MembershipStatus` innehåller `ACTIVE`, `ON_LEAVE`, `ALUMNUS`, `HONORARY`, `FRIEND`. Avlidna medlemmar markeras via `deceased_date` (och `is_deceased`-egenskapen), vilket automatiskt spärrar inloggning (`is_active=False`) och exkluderar dem från operativa listor.
+- **Varför:** Gör det möjligt att bevara att en avliden medlem t.ex. var *Hedersmedlem* eller *Gamling*.
+
+## ADR-004: Rena additiva härledda grupper (ingen subtraktion)
+- **Beslut:** Avskaffar `legacyweb`:s ordnade `add`/`subtract`-regler i databasen.
+- **Varför:** De gamla subtraktionsgrupperna behövdes bara för att status och opt-out hanterades som grupper:
+  - `Kören - Tjänstlediga` → löses av `Member.membership_status` (`ACTIVE` vs `ON_LEAVE`).
+  - `Fracktuellt - vägrare` → löses av `Member.receives_fracktuellt`.
+  - `Larmlista - utan kort` → löses av `Member.musicum_card_type` (`NONE` / `PERSONAL` / `CHOIR_ISSUED`) + `musicum_card_number`.
+  - `Saknar avtalskör` / `Inaktiva i avtalskörer` → löses av hjälpfunktioner i `groups/services.py`.
+  Alla övriga härledda grupper (`Styrelse`, `Stämledare`, `Webbgrupp`, `Musikutskott`, etc.) blir enkla additiva unioner utan risk för buggiga regelordningar.
+
+## ADR-005: `django-tailwind-cli` i stället för Node.js/npm
+- **Beslut:** Använd `django-tailwind-cli` (officiell fristående Tailwind v4-binär).
+- **Varför:** Ingen `node_modules` eller `package.json` att underhålla. Om man ändå vill byta till npm senare krävs inga malländringar eftersom HTML-mallarna bara använder vanliga Tailwind-klasser.
+
+## ADR-006: Google Groups för `@lkss.se`-listor & S3/R2 för porträttbilder
+- **Beslut:** Sikta på Google Workspace for Nonprofits (Google Groups) för `@lkss.se`-adresser (med dokumenterat `mailhook`-kontrakt för säker övergång), och behåll S3/R2 (`django-storages`) för medlemmars porträttbilder i appen. Google Shared Drives kan däremot användas direkt för notarkiv/protokoll via länkar.
