@@ -10,13 +10,27 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased" hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
     <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <a href="{% url 'home' %}" class="text-lg font-semibold tracking-tight text-slate-900">
-                LKSS Internwebb
-            </a>
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
+            <div class="flex items-center gap-6">
+                <a href="{% url 'home' %}" class="text-lg font-semibold tracking-tight text-slate-900">
+                    LKSS Internwebb
+                </a>
+                {% if request.user.is_authenticated %}
+                <nav class="flex items-center gap-4 text-sm font-medium">
+                    <a href="{% url 'members:directory' %}" class="text-slate-600 hover:text-slate-900">
+                        Matrikel
+                    </a>
+                    <a href="{% url 'members:my_profile' %}" class="text-slate-600 hover:text-slate-900">
+                        Min profil
+                    </a>
+                </nav>
+                {% endif %}
+            </div>
             {% if request.user.is_authenticated %}
-            <nav class="flex items-center gap-4 text-sm">
-                <span class="text-slate-600">{{ request.user.full_name }}</span>
+            <div class="flex items-center gap-4 text-sm">
+                <a href="{% url 'members:my_profile' %}" class="text-slate-600 hover:text-slate-900">
+                    {{ request.user.full_name|default:request.user.email }}
+                </a>
                 {% if request.user.is_staff %}
                 <a href="{% url 'admin:index' %}" class="font-medium text-indigo-600 hover:text-indigo-500">
                     Admin
@@ -24,9 +38,11 @@
                 {% endif %}
                 <form method="post" action="{% url 'account_logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="text-slate-600 hover:text-slate-900">Logga ut</button>
+                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-slate-900">
+                        Logga ut
+                    </button>
                 </form>
-            </nav>
+            </div>
             {% endif %}
         </div>
     </header>
@@ -35,7 +51,7 @@
         {% if messages %}
         <ul class="mb-4 space-y-2">
             {% for message in messages %}
-            <li class="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm">
+            <li class="rounded-md border px-4 py-2 text-sm {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800{% elif 'success' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-slate-200 bg-white text-slate-800{% endif %}">
                 {{ message }}
             </li>
             {% endfor %}
