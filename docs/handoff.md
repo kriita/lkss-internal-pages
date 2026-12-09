@@ -4,6 +4,7 @@ Välkommen till **LKSS Internwebb** (`internt.lkss.se`)! Detta repo är byggt me
 
 Se även:
 - **[README.md](../README.md)** — Snabbstart på 60 sekunder och testguide för att utvärdera appen.
+- **[docs/architecture.md](architecture.md)** — Arkitekturöversikt och datamodelldiagram.
 - **[docs/development.md](development.md)** — Teknisk utvecklardokumentation (datamodell, behörigheter, tema, driftsättning).
 - **[docs/decisions.md](decisions.md)** — Arkitekturella beslut (ADR).
 

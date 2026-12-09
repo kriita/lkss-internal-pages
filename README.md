@@ -94,6 +94,7 @@ Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbma
 
 ## Documentation
 
+- **[Architecture Overview (`docs/architecture.md`)](docs/architecture.md)** — System architecture & domain model diagrams (Excalidraw).
 - **[Developer Documentation (`docs/development.md`)](docs/development.md)** — Architecture, models, permissions matrix, theming, testing, and deployment.
 - **[Architectural Decisions (`docs/decisions.md`)](docs/decisions.md)** — ADRs explaining key design choices.
 - **[Webbmästare Handoff (`docs/handoff.md`)](docs/handoff.md)** — Swedish operational handoff guide.

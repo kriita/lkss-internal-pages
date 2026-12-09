@@ -2,6 +2,8 @@
 
 Technical reference for developing, testing, and deploying **LKSS Internwebb** (`internt.lkss.se`).
 
+For visual system & ERD diagrams, see **[Architecture Overview (`docs/architecture.md`)](architecture.md)**.
+
 ---
 
 ## 1. Tech Stack & Architecture
