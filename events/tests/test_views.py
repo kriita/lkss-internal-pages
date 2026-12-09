@@ -15,7 +15,7 @@ from events.models import (
 )
 from groups.models import Group, GroupKind, GroupMembership, Role, RoleAssignment, SystemRule
 from members.models import VoicePart
-from members.tests.test_models import MemberFactory
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db
@@ -320,3 +320,84 @@ def test_ical_feed_and_legacy_url_and_token_rotation(client):
     assert member.calendar_token != "legacytok1234567"
     assert client.get(reverse("events:ical_feed", args=["legacytok1234567"])).status_code == 404
     assert client.get(reverse("events:ical_feed", args=[member.calendar_token])).status_code == 200
+
+
+@pytest.mark.django_db
+def test_home_visibility_delete_permission_form_validation_and_non_htmx_rsvp(client):
+    regular = MemberFactory(is_staff=False)
+    cal_admin = MemberFactory(is_staff=False)
+    board = Group.objects.create(name="Styrelse", slug="styrelse", kind=GroupKind.MANUAL)
+    cal_group = Group.objects.create(
+        name="Kalendarieadministratörer",
+        slug="kalendarieadministratorer",
+        kind=GroupKind.MANUAL,
+    )
+    GroupMembership.objects.create(group=cal_group, member=cal_admin)
+
+    et = EventType.objects.create(name="Rep", slug="rep")
+    now = timezone.now()
+    open_ev = Event.objects.create(
+        title="Öppet rep",
+        event_type=et,
+        start_at=now + timedelta(days=2),
+        end_at=now + timedelta(days=2, hours=2),
+        visibility=EventVisibility.ALL_MEMBERS,
+    )
+    hidden_ev = Event.objects.create(
+        title="Hemligt möte",
+        event_type=et,
+        start_at=now + timedelta(days=3),
+        end_at=now + timedelta(days=3, hours=2),
+        visibility=EventVisibility.GROUPS,
+    )
+    hidden_ev.audience_groups.add(board)
+    reglist = Reglist.objects.create(event=open_ev, name="Anmälan: Öppet rep")
+
+    # Home dashboard respects event visibility
+    client.force_login(regular)
+    home_html = client.get(reverse("home")).content.decode("utf-8")
+    assert "Öppet rep" in home_html
+    assert "Hemligt möte" not in home_html
+
+    # Non-HTMX RSVP redirects to event detail
+    rsvp_res = client.post(
+        reverse("events:rsvp", args=[reglist.pk]),
+        {"status": RegistrationStatus.YES, "comment": "Vanlig POST"},
+    )
+    assert rsvp_res.status_code == 302
+    assert rsvp_res.url == reverse("events:detail", args=[open_ev.pk])
+
+    # Regular member gets 403 on delete
+    assert client.post(reverse("events:delete", args=[open_ev.pk])).status_code == 403
+
+    # Calendar admin form validation errors + delete
+    client.force_login(cal_admin)
+    bad_dates = client.post(
+        reverse("events:create"),
+        {
+            "title": "Fel tid",
+            "event_type": et.pk,
+            "start_at": "2027-05-10T20:00",
+            "end_at": "2027-05-10T18:00",
+            "visibility": EventVisibility.ALL_MEMBERS,
+        },
+    )
+    assert bad_dates.status_code == 200
+    assert "Sluttiden måste vara efter starttiden." in bad_dates.content.decode("utf-8")
+
+    missing_groups = client.post(
+        reverse("events:create"),
+        {
+            "title": "Saknar grupp",
+            "event_type": et.pk,
+            "start_at": "2027-05-10T18:00",
+            "end_at": "2027-05-10T20:00",
+            "visibility": EventVisibility.GROUPS,
+        },
+    )
+    assert missing_groups.status_code == 200
+    assert "Välj minst en målgrupp" in missing_groups.content.decode("utf-8")
+
+    del_res = client.post(reverse("events:delete", args=[open_ev.pk]))
+    assert del_res.status_code == 302
+    assert not Event.objects.filter(pk=open_ev.pk).exists()

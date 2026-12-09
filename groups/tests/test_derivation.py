@@ -13,6 +13,7 @@ from groups.models import (
     SystemRule,
 )
 from groups.services import (
+    inactive_contract_choir_members,
     is_known_sender,
     members_missing_contract_choir,
     resolve_group_member_ids,
@@ -20,7 +21,7 @@ from groups.services import (
     resolve_mailing_list_recipients,
 )
 from members.models import ContactMethod, MembershipStatus, VoicePart
-from members.tests.test_models import MemberFactory
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db
@@ -221,3 +222,16 @@ def test_contract_choir_helper():
     GroupMembership.objects.create(group=avtal, member=in_choir)
 
     assert list(members_missing_contract_choir()) == [missing]
+
+    on_leave_in_avtal = MemberFactory(
+        membership_status=MembershipStatus.ON_LEAVE,
+        voice_part=VoicePart.B1,
+    )
+    GroupMembership.objects.create(group=avtal, member=on_leave_in_avtal)
+    assert list(inactive_contract_choir_members()) == [on_leave_in_avtal]
+
+    # Duplicate email local-part across Roles is rejected by clean()
+    Role.objects.create(name="Kassör", slug="kassor", email_address="kassor@lkss.se")
+    dup_role = Role(name="Kassör 2", slug="kassor-2", email_address="KASSOR@lihkoren.se")
+    with pytest.raises(ValidationError):
+        dup_role.full_clean()

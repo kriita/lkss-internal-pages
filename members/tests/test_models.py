@@ -1,24 +1,11 @@
 from datetime import date
 
-import factory
 import pytest
-from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from members.models import Member, MembershipStatus, MusicumCardType, VoicePart
-
-
-class MemberFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = Member
-
-    first_name = factory.Faker("first_name", locale="sv_SE")
-    last_name = factory.Faker("last_name", locale="sv_SE")
-    email = factory.Sequence(lambda n: f"medlem{n}@lkss.test")
-    password = factory.LazyFunction(lambda: make_password("devpass123"))
-    membership_status = MembershipStatus.ACTIVE
-    voice_part = VoicePart.T1
+from members.models import MembershipStatus, MusicumCardType
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db

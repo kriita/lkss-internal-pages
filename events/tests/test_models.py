@@ -14,7 +14,7 @@ from events.models import (
 )
 from groups.models import Group, GroupKind, SystemRule
 from members.models import VoicePart
-from members.tests.test_models import MemberFactory
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db

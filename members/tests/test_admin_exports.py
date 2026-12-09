@@ -18,7 +18,7 @@ from groups.admin import GroupAdmin, export_google_groups_csv, export_group_memb
 from groups.models import Group, GroupKind, SystemRule
 from members.admin import MemberAdmin, export_members_csv
 from members.models import Member, VoicePart
-from members.tests.test_models import MemberFactory
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db

@@ -23,7 +23,7 @@ from groups.models import (
     SystemRule,
 )
 from members.models import MembershipStatus, MusicumCardType, VoicePart
-from members.tests.test_models import MemberFactory
+from members.tests.factories import MemberFactory
 
 
 @pytest.mark.django_db
@@ -283,3 +283,48 @@ def test_email_password_login_flow(client):
     )
     assert bad_res.status_code == 200
     assert "/accounts/login/code/" not in bad_res.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_inactive_login_blocked_and_password_reset_sends_email(client, mailoutbox):
+    deceased = MemberFactory(
+        email="avliden@lkss.test",
+        membership_status=MembershipStatus.HONORARY,
+        deceased_date=date(2024, 1, 10),
+    )
+    deceased.set_password("devpass123")
+    deceased.save(update_fields=["password"])
+
+    # Deceased/inactive member cannot log in to /
+    res = client.post(
+        reverse("account_login"),
+        {"login": "avliden@lkss.test", "password": "devpass123"},
+    )
+    assert res.url != reverse("home") if res.status_code == 302 else True
+    assert client.get(reverse("home")).status_code == 302
+
+    # Migrated member with unusable password can onboard via password reset
+    migrated = MemberFactory(email="migrated@lkss.test")
+    migrated.set_unusable_password()
+    migrated.save(update_fields=["password"])
+
+    reset_res = client.post(
+        reverse("account_reset_password"),
+        {"email": "migrated@lkss.test"},
+    )
+    assert reset_res.status_code == 302
+    assert len(mailoutbox) == 1
+    assert "migrated@lkss.test" in mailoutbox[0].to
+
+    # my_profile redirects and deceased honorary profile renders † Avliden without Swish
+    client.force_login(migrated)
+    my_res = client.get(reverse("members:my_profile"))
+    assert my_res.status_code == 302
+    assert my_res.url == reverse("members:profile", args=[migrated.pk])
+
+    dead_profile = client.get(reverse("members:profile", args=[deceased.pk])).content.decode(
+        "utf-8"
+    )
+    assert "† Avliden" in dead_profile
+    assert "Hedersmedlem" in dead_profile
+    assert "Swisha" not in dead_profile
