@@ -4,14 +4,14 @@
 
 {% block content %}
 <div class="mx-auto max-w-md pt-6">
-    <div class="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-        <h1 class="text-xl font-semibold text-slate-900">Registrering stängd</h1>
-        <p class="mt-2 text-sm text-slate-600">
+    <div class="lkss-card p-6">
+        <h1 class="text-xl font-semibold">Registrering stängd</h1>
+        <p class="mt-2 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
             Konton skapas av körens administratörer. Har du redan ett konto men saknar lösenord kan du begära ett nytt nedan.
         </p>
         <div class="mt-4 flex gap-4 text-sm">
-            <a href="{% url 'account_login' %}" class="font-medium text-indigo-600 hover:text-indigo-500">Logga in</a>
-            <a href="{% url 'account_reset_password' %}" class="text-slate-600 hover:text-slate-900">Återställ lösenord</a>
+            <a href="{% url 'account_login' %}" class="font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">Logga in</a>
+            <a href="{% url 'account_reset_password' %}" class="text-[#575e6a] hover:underline dark:text-[#9aa3b2]">Återställ lösenord</a>
         </div>
     </div>
 </div>

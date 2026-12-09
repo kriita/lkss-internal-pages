@@ -1,63 +1,85 @@
-{% load django_htmx tailwind_cli %}
+{% load django_htmx static tailwind_cli %}
 <!DOCTYPE html>
 <html lang="sv">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}LKSS Internwebb{% endblock %}</title>
+    <script>
+        (function () {
+            var stored = localStorage.getItem("lkss-theme");
+            var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+            if (stored === "dark" || (!stored && prefersDark)) {
+                document.documentElement.classList.add("dark");
+            } else {
+                document.documentElement.classList.remove("dark");
+            }
+        })();
+    </script>
     {% tailwind_css %}
     {% htmx_script %}
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased" hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
-    <header class="border-b border-slate-200 bg-white">
+<body class="flex min-h-screen flex-col antialiased" hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
+    <header class="border-b-2 border-[#b88c2e] bg-[#132238] text-[#fdfcf9] shadow-sm">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
             <div class="flex items-center gap-6">
-                <a href="{% url 'home' %}" class="text-lg font-semibold tracking-tight text-slate-900">
-                    LKSS Internwebb
+                <a href="{% url 'home' %}" class="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white">
+                    <img src="{% static 'images/lkss_logo_white.png' %}" alt="LKSS" class="h-8 w-auto">
+                    <span class="lkss-heading">LKSS Internwebb</span>
                 </a>
                 {% if request.user.is_authenticated %}
-                <nav class="flex items-center gap-4 text-sm font-medium">
-                    <a href="{% url 'events:list' %}" class="text-slate-600 hover:text-slate-900">
+                <nav class="flex flex-wrap items-center gap-1 text-sm font-medium sm:gap-2">
+                    <a href="{% url 'home' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.url_name == 'home' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
+                        Startsida
+                    </a>
+                    <a href="{% url 'events:list' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'events' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
                         Kalendarium
                     </a>
-                    <a href="{% url 'members:directory' %}" class="text-slate-600 hover:text-slate-900">
+                    <a href="{% url 'members:directory' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'members' and request.resolver_match.url_name != 'my_profile' and request.resolver_match.url_name != 'edit_profile' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
                         Matrikel
                     </a>
-                    <a href="{% url 'groups:positions' %}" class="text-slate-600 hover:text-slate-900">
+                    <a href="{% url 'groups:positions' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'groups' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
                         Poster
                     </a>
-                    <a href="{% url 'members:my_profile' %}" class="text-slate-600 hover:text-slate-900">
+                    <a href="{% url 'members:my_profile' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.url_name == 'my_profile' or request.resolver_match.url_name == 'edit_profile' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
                         Min profil
                     </a>
                 </nav>
                 {% endif %}
             </div>
-            {% if request.user.is_authenticated %}
-            <div class="flex items-center gap-4 text-sm">
-                <a href="{% url 'members:my_profile' %}" class="text-slate-600 hover:text-slate-900">
+
+            <div class="flex items-center gap-3 text-sm">
+                <button
+                    id="theme-toggle"
+                    type="button"
+                    onclick="window.lkssToggleTheme()"
+                    title="Växla ljust/mörkt tema"
+                    aria-label="Växla ljust/mörkt tema"
+                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#e3bf66] transition hover:bg-white/15"
+                >
+                    <span class="dark:hidden">☾</span>
+                    <span class="hidden dark:inline">☀</span>
+                </button>
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'members:my_profile' %}" class="hidden text-slate-200 hover:text-[#e3bf66] sm:inline">
                     {{ request.user.full_name|default:request.user.email }}
                 </a>
-                {% if request.user.is_staff %}
-                <a href="{% url 'admin:index' %}" class="font-medium text-indigo-600 hover:text-indigo-500">
-                    Admin
-                </a>
-                {% endif %}
                 <form method="post" action="{% url 'account_logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-slate-900">
+                    <button type="submit" class="cursor-pointer rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white">
                         Logga ut
                     </button>
                 </form>
+                {% endif %}
             </div>
-            {% endif %}
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-6">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {% if messages %}
         <ul class="mb-4 space-y-2">
             {% for message in messages %}
-            <li class="rounded-md border px-4 py-2 text-sm {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800{% elif 'success' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800{% else %}border-slate-200 bg-white text-slate-800{% endif %}">
+            <li class="rounded-lg border px-4 py-2.5 text-sm {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200{% elif 'success' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200{% else %}border-[#e2dccd] bg-[#fdfcf9] text-[#1c2128] dark:border-[#2a3344] dark:bg-[#171c26] dark:text-[#ece8df]{% endif %}">
                 {{ message }}
             </li>
             {% endfor %}
@@ -66,5 +88,23 @@
 
         {% block content %}{% endblock %}
     </main>
+
+    <footer class="mt-auto border-t border-[#e2dccd] py-4 text-center text-xs text-[#575e6a] dark:border-[#2a3344] dark:text-[#9aa3b2]">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4">
+            <span>Linköpings Studentsångare · internt.lkss.se</span>
+            {% if request.user.is_authenticated and request.user.is_superuser %}
+            <a href="{% url 'admin:index' %}" class="hover:text-[#132238] hover:underline dark:hover:text-[#e3bf66]">
+                Django Admin
+            </a>
+            {% endif %}
+        </div>
+    </footer>
+
+    <script>
+        window.lkssToggleTheme = function () {
+            var isDark = document.documentElement.classList.toggle("dark");
+            localStorage.setItem("lkss-theme", isDark ? "dark" : "light");
+        };
+    </script>
 </body>
 </html>

@@ -1,1 +1,90 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --color-navy-950: #0b1626;
+    --color-navy-900: #132238;
+    --color-navy-800: #1d3354;
+    --color-navy-700: #294670;
+    --color-gold-600: #9f751f;
+    --color-gold-500: #b88c2e;
+    --color-gold-400: #d4aa48;
+    --color-gold-300: #e3bf66;
+    --color-parchment: #f5f2ea;
+    --color-ivory: #fdfcf9;
+    --color-linen: #f0ece1;
+}
+
+@layer base {
+    body {
+        background-color: var(--color-parchment);
+        color: #1c2128;
+    }
+
+    .dark body {
+        background-color: #0e1117;
+        color: #ece8df;
+    }
+
+    h1, h2, .lkss-heading {
+        font-family: var(--font-serif);
+    }
+}
+
+@layer components {
+    .lkss-card {
+        @apply rounded-xl border border-[#e2dccd] bg-[#fdfcf9] shadow-xs dark:border-[#2a3344] dark:bg-[#171c26];
+    }
+
+    .lkss-surface {
+        @apply rounded-lg border border-[#e2dccd] bg-[#f0ece1] dark:border-[#2a3344] dark:bg-[#1e2533];
+    }
+
+    .lkss-btn-primary {
+        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#132238] px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#1d3354] dark:bg-[#d4aa48] dark:text-[#0e1117] dark:hover:bg-[#e3bf66];
+    }
+
+    .lkss-btn-secondary {
+        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d6cebc] bg-[#fdfcf9] px-3.5 py-2 text-sm font-medium text-[#1c2128] transition hover:bg-[#f0ece1] dark:border-[#334055] dark:bg-[#1e2533] dark:text-[#ece8df] dark:hover:bg-[#263044];
+    }
+
+    .lkss-btn-gold {
+        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#b88c2e] px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-[#9f751f] dark:bg-[#d4aa48] dark:text-[#0e1117] dark:hover:bg-[#e3bf66];
+    }
+
+    .lkss-btn-danger {
+        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50;
+    }
+
+    .lkss-btn-icon {
+        @apply inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-slate-500 transition hover:border-[#d6cebc] hover:bg-[#f0ece1] hover:text-[#132238] dark:text-slate-400 dark:hover:border-[#334055] dark:hover:bg-[#1e2533] dark:hover:text-[#e3bf66];
+    }
+
+    .lkss-input {
+        @apply mt-1 block w-full rounded-lg border border-[#d6cebc] bg-white px-3 py-2 text-sm text-[#1c2128] shadow-xs focus:border-[#132238] focus:ring-1 focus:ring-[#132238] focus:outline-none dark:border-[#334055] dark:bg-[#0e1117] dark:text-[#ece8df] dark:focus:border-[#e3bf66] dark:focus:ring-[#e3bf66];
+    }
+
+    .lkss-badge-rep {
+        @apply bg-[#e8eef7] text-[#1d3354] dark:bg-[#1d3354]/60 dark:text-[#b6cff5];
+    }
+
+    .lkss-badge-sjungning,
+    .lkss-badge-konsert {
+        @apply bg-[#f7eed7] text-[#7c5812] dark:bg-[#493714]/70 dark:text-[#f0cf7d];
+    }
+
+    .lkss-badge-fest {
+        @apply bg-[#f6e4ea] text-[#7c223c] dark:bg-[#4a1a2a]/70 dark:text-[#f2a8be];
+    }
+
+    .lkss-badge-resa,
+    .lkss-badge-alumnevent {
+        @apply bg-[#e3f2eb] text-[#17593c] dark:bg-[#153d2c]/70 dark:text-[#8ad9b4];
+    }
+
+    .lkss-badge-ovrigt {
+        @apply bg-[#ece9e0] text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6];
+    }
+}
