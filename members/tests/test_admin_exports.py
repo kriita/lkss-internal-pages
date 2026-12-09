@@ -3,6 +3,7 @@ from datetime import timedelta
 import pytest
 from django.contrib import admin
 from django.test import RequestFactory
+from django.urls import reverse
 from django.utils import timezone
 
 from events.admin import ReglistAdmin, export_reglist_csv
@@ -79,5 +80,93 @@ def test_admin_csv_and_google_groups_exports():
     rl_admin = ReglistAdmin(Reglist, admin.site)
     rl_res = export_reglist_csv(rl_admin, req, Reglist.objects.filter(pk=rl.pk))
     rl_text = rl_res.content.decode("utf-8")
-    assert "Oskar Tenor,T1,Kommer,Kommer,Nötter" in rl_text
+    assert "Oskar Tenor,T1,Anmäld,,Kommer,Nötter" in rl_text
     assert "Erik Bas,B2,Ej svarat" in rl_text
+
+
+@pytest.mark.django_db
+def test_member_inline_create_admin_edit_and_csv_exports(client):
+    regular = MemberFactory(is_staff=False)
+    matrikel_adm = MemberFactory(is_staff=False)
+    adm_group = Group.objects.create(
+        name="Matrikeladministratörer",
+        slug="matrikeladministratorer",
+        kind=GroupKind.MANUAL,
+    )
+    from groups.models import GroupMembership
+
+    GroupMembership.objects.create(group=adm_group, member=matrikel_adm)
+
+    # Regular member gets 403
+    client.force_login(regular)
+    assert client.get(reverse("members:create")).status_code == 403
+    assert client.get(reverse("members:admin_edit", args=[regular.pk])).status_code == 403
+    assert client.get(reverse("members:export_csv")).status_code == 403
+    assert client.get(reverse("members:export_google_groups")).status_code == 403
+
+    # Matrikeladministratör can create and edit members + download CSVs
+    client.force_login(matrikel_adm)
+    create_res = client.post(
+        reverse("members:create"),
+        {
+            "first_name": "Kalle",
+            "last_name": "Körsångare",
+            "email": "kalle.ny@lkss.test",
+            "voice_part": VoicePart.B1,
+            "membership_status": "active",
+            "musicum_card_type": "none",
+            "is_active": "on",
+        },
+    )
+    assert create_res.status_code == 302
+    created = Member.objects.get(email="kalle.ny@lkss.test")
+    assert created.voice_part == VoicePart.B1
+
+    edit_res = client.post(
+        reverse("members:admin_edit", args=[created.pk]),
+        {
+            "first_name": "Kalle",
+            "last_name": "Körsångare",
+            "email": "kalle.ny@lkss.test",
+            "voice_part": VoicePart.B2,
+            "membership_status": "on_leave",
+            "musicum_card_type": "choir_issued",
+            "musicum_card_number": "K-77",
+            "is_active": "on",
+        },
+    )
+    assert edit_res.status_code == 302
+    created.refresh_from_db()
+    assert created.voice_part == VoicePart.B2
+    assert created.musicum_card_number == "K-77"
+
+    csv_res = client.get(reverse("members:export_csv"))
+    assert csv_res.status_code == 200
+    assert "Kalle" in csv_res.content.decode("utf-8")
+
+    gg_res = client.get(reverse("members:export_google_groups"))
+    assert gg_res.status_code == 200
+    assert gg_res["Content-Type"].startswith("text/csv")
+
+
+@pytest.mark.django_db
+def test_profile_tour_links_to_resa_event(client):
+    from groups.models import GroupMembership
+
+    member = MemberFactory(is_staff=False)
+    tour = Group.objects.create(name="Uppsalaturné 2027", slug="uppsala-2027", kind=GroupKind.TOUR)
+    GroupMembership.objects.create(group=tour, member=member)
+    et = EventType.objects.create(name="Resa", slug="resa")
+    now = timezone.now()
+    resa_event = Event.objects.create(
+        title="Vårturné till Uppsala",
+        event_type=et,
+        start_at=now + timedelta(days=10),
+        end_at=now + timedelta(days=12),
+        tour_group=tour,
+    )
+
+    client.force_login(member)
+    html = client.get(reverse("members:profile", args=[member.pk])).content.decode("utf-8")
+    assert "Uppsalaturné 2027" in html
+    assert reverse("events:detail", args=[resa_event.pk]) in html

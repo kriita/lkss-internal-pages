@@ -401,3 +401,203 @@ def test_home_visibility_delete_permission_form_validation_and_non_htmx_rsvp(cli
     del_res = client.post(reverse("events:delete", args=[open_ev.pk]))
     assert del_res.status_code == 302
     assert not Event.objects.filter(pk=open_ev.pk).exists()
+
+
+@pytest.mark.django_db
+def test_snapshotted_invitees_prevent_10_year_ghost_bug(client):
+    from events.services import snapshot_reglist_invitees
+
+    koren = Group.objects.create(
+        name="Kören",
+        slug="koren",
+        kind=GroupKind.DERIVED,
+        system_rule=SystemRule.KOREN,
+    )
+    old_singer = MemberFactory(first_name="Gammal", last_name="Sångare", voice_part=VoicePart.T1)
+    et = EventType.objects.create(name="Rep", slug="rep")
+    now = timezone.now()
+    old_event = Event.objects.create(
+        title="Historiskt rep 2016",
+        event_type=et,
+        start_at=now - timedelta(days=3650),
+        end_at=now - timedelta(days=3650) + timedelta(hours=2),
+    )
+    reglist = Reglist.objects.create(event=old_event, name="Anmälan: Historiskt rep")
+    ReglistTargetGroup.objects.create(reglist=reglist, group=koren, expected=True)
+    snapshot_reglist_invitees(reglist, [koren])
+
+    # New singer joins 10 years later — must NOT appear as unanswered on the snapshotted list
+    new_singer = MemberFactory(first_name="Ny", last_name="Novis", voice_part=VoicePart.T1)
+    summary = reglist.voice_part_summary()
+    assert summary[VoicePart.T1]["unanswered"] == 1  # only old_singer
+    assert old_singer.pk != new_singer.pk
+
+    client.force_login(old_singer)
+    detail_html = client.get(reverse("events:detail", args=[old_event.pk])).content.decode("utf-8")
+    assert "Ny Novis" not in detail_html
+
+
+@pytest.mark.django_db
+def test_event_slots_claim_unclaim_voice_part_enforcement_and_substitute(client):
+    from events.models import EventSlot, SignupMode
+
+    t1 = MemberFactory(first_name="Filip", last_name="Tenor", voice_part=VoicePart.T1)
+    t1_sub = MemberFactory(first_name="Oskar", last_name="Ersättare", voice_part=VoicePart.T1)
+    b2 = MemberFactory(first_name="Erik", last_name="Bas", voice_part=VoicePart.B2)
+
+    et = EventType.objects.create(name="Sjungning", slug="sjungning")
+    now = timezone.now()
+    event = Event.objects.create(
+        title="Brödsjungning",
+        event_type=et,
+        start_at=now + timedelta(days=5),
+        end_at=now + timedelta(days=5, hours=1),
+        signup_mode=SignupMode.SLOTS,
+    )
+    slot_t1 = EventSlot.objects.create(
+        event=event,
+        voice_part=VoicePart.T1,
+        expected_member=t1,
+        sort_order=10,
+    )
+    slot_t1_extra = EventSlot.objects.create(
+        event=event,
+        voice_part=VoicePart.T1,
+        sort_order=20,
+    )
+
+    # B2 cannot claim a T1 slot
+    client.force_login(b2)
+    assert (
+        client.post(
+            reverse("events:slot_claim", args=[slot_t1.pk]), HTTP_HX_REQUEST="true"
+        ).status_code
+        == 403
+    )
+
+    # T1 substitute claims Filip's expected slot -> shows "(ersätter Filip)"
+    client.force_login(t1_sub)
+    claim_res = client.post(
+        reverse("events:slot_claim", args=[slot_t1.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert claim_res.status_code == 200
+    html = claim_res.content.decode("utf-8")
+    assert "Oskar Ersättare" in html
+    assert "(ersätter Filip)" in html
+
+    # Same member cannot claim a second slot on the same event
+    second_res = client.post(
+        reverse("events:slot_claim", args=[slot_t1_extra.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert second_res.status_code == 403
+
+    # Unclaim frees the slot again
+    unclaim_res = client.post(
+        reverse("events:slot_unclaim", args=[slot_t1.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert unclaim_res.status_code == 200
+    slot_t1.refresh_from_db()
+    assert slot_t1.member is None
+
+    # RSVP substitute on a Reglist ("Hoppa in (ersätter ...)")
+    rl = Reglist.objects.create(event=event, name="Anmälan: Sjungning")
+    Registration.objects.create(reglist=rl, member=t1, status=RegistrationStatus.NO, expected=True)
+    sub_rsvp = client.post(
+        reverse("events:rsvp_substitute", args=[rl.pk, t1.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert sub_rsvp.status_code == 200
+    assert "ersätter Filip" in sub_rsvp.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_startsida_pending_overflow_quick_rsvp_and_announcements(client):
+    from events.models import Announcement, SignupMode
+
+    singer = MemberFactory(is_staff=False, voice_part=VoicePart.T1)
+    board = MemberFactory(is_staff=False)
+    styrelse = Group.objects.create(name="Styrelse", slug="styrelse", kind=GroupKind.MANUAL)
+    GroupMembership.objects.create(group=styrelse, member=board)
+
+    et = EventType.objects.create(name="Rep", slug="rep")
+    now = timezone.now()
+    reglists = []
+    for i in range(7):
+        ev = Event.objects.create(
+            title=f"Tisdagsrep #{i + 1}",
+            event_type=et,
+            start_at=now + timedelta(days=i + 1),
+            end_at=now + timedelta(days=i + 1, hours=2),
+            signup_mode=SignupMode.RSVP,
+        )
+        rl = Reglist.objects.create(event=ev, name=f"Anmälan: {ev.title}")
+        Registration.objects.create(
+            reglist=rl,
+            member=singer,
+            status=RegistrationStatus.PENDING,
+            expected=True,
+        )
+        reglists.append(rl)
+
+    Announcement.objects.create(title="Viktigt anslag", body="Text", is_pinned=True, author=board)
+
+    client.force_login(singer)
+    home_html = client.get(reverse("home")).content.decode("utf-8")
+    assert "Köröversikt" not in home_html
+    assert "7 att svara på" in home_html
+    assert "Visa alla 7 obesvarade (2 till)" in home_html
+    assert "Viktigt anslag" in home_html
+
+    # Quick HTMX Anmäl on Startsida
+    quick_res = client.post(
+        reverse("events:rsvp", args=[reglists[0].pk]) + "?ctx=home_pending",
+        {"status": RegistrationStatus.YES},
+        HTTP_HX_REQUEST="true",
+    )
+    assert quick_res.status_code == 200
+    assert "Anmäld" in quick_res.content.decode("utf-8")
+
+    # Regular member cannot create announcement; board member can
+    assert client.get(reverse("events:announcement_create")).status_code == 403
+    client.force_login(board)
+    ann_res = client.post(
+        reverse("events:announcement_create"),
+        {"title": "Nytt styrelseanslag", "body": "Hej kören", "is_pinned": "on"},
+    )
+    assert ann_res.status_code == 302
+    assert Announcement.objects.filter(title="Nytt styrelseanslag", is_pinned=True).exists()
+
+
+@pytest.mark.django_db
+def test_kalendarium_month_grid_and_filters(client):
+    member = MemberFactory(voice_part=VoicePart.T1)
+    et = EventType.objects.create(name="Rep", slug="rep")
+    now = timezone.now()
+    ym = f"{now.year:04d}-{now.month:02d}"
+    ev = Event.objects.create(
+        title="Månadsrep",
+        event_type=et,
+        start_at=now + timedelta(days=1),
+        end_at=now + timedelta(days=1, hours=2),
+    )
+    rl = Reglist.objects.create(event=ev, name="Anmälan: Månadsrep")
+    Registration.objects.create(
+        reglist=rl,
+        member=member,
+        status=RegistrationStatus.PENDING,
+        expected=True,
+    )
+
+    client.force_login(member)
+    month_res = client.get(reverse("events:list"), {"vy": "manad", "manad": ym})
+    assert month_res.status_code == 200
+    month_html = month_res.content.decode("utf-8")
+    assert "Mån" in month_html
+    assert "Månadsrep" in month_html
+
+    unanswered_res = client.get(reverse("events:list"), {"obesvarade": "1"})
+    assert unanswered_res.status_code == 200
+    assert "Månadsrep" in unanswered_res.content.decode("utf-8")

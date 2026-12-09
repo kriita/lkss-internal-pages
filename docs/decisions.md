@@ -29,3 +29,12 @@ Detta dokument loggar centrala teknik- och designbeslut för LKSS Internwebb så
 
 ## ADR-006: Google Groups för `@lkss.se`-listor & S3/R2 för porträttbilder
 - **Beslut:** Sikta på Google Workspace for Nonprofits (Google Groups) för `@lkss.se`-adresser (med dokumenterat `mailhook`-kontrakt för säker övergång), och behåll S3/R2 (`django-storages`) för medlemmars porträttbilder i appen. Google Shared Drives kan däremot användas direkt för notarkiv/protokoll via länkar.
+
+## ADR-007: Ögonblicksbilder för anmälningar & VVP-inspirerade `EventSlot` för sjungningar
+- **Beslut:**
+  1. För `SignupMode.RSVP` skapas individuella `Registration(status=PENDING, expected=True, voice_part_snapshot=...)`-rader när en händelse/anmälningslista sparas (`snapshot_reglist_invitees`), i stället för att dynamiskt slå upp `Kören` i efterhand.
+  2. För `SignupMode.SLOTS` (främst *Sjungningar* som Nolle-P och brödsjungningar) används `EventSlot(event, voice_part, member, expected_member)`, inspirerat av VilleValla Pubs `Shift`-modell. Till att börja med tillåts bara anmälan till sin egen `voice_part`.
+- **Varför:** Löser den gamla sidans bugg där nya sångare dyker upp som "ej svarat" på tio år gamla anmälningslistor, och ger exakt stäm-för-stämma-bokning och ersättarstöd (`ersätter <Namn>`).
+
+## ADR-008: Direktredigering (`✎`) på sidorna & tema "Konserthus & Frack"
+- **Beslut:** Administratörer och behöriga funktionärer redigerar innehåll direkt via `✎`- och `+ Ny ...`-knappar på Startsidan, Kalendariet, Poster och Matrikel/Profil i stället för en separat `/hantera`-vy; Django `/admin/` reserveras för superusers. Designen använder temat *Konserthus & Frack* (varmt pergament/elfenben i ljust läge, konserthussvart i mörkt läge, Deep Frack Navy & mässingsguld).

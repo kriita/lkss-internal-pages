@@ -1,10 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
 
-from groups.models import Group, GroupKind, Organ, Role, RoleAssignment
+from groups.models import Group, GroupKind, GroupMembership, Organ, Role, RoleAssignment
 from groups.services import build_positions_overview
 from members.tests.factories import MemberFactory
 
@@ -103,7 +103,8 @@ def test_positions_multiorgan_vacancy_rules_and_htmx_filter(client):
     assert "Intagningsnämnd" in html
     assert html.count("Astrid Dirigent") >= 3
     assert "1 av 2 vakant" in html
-    assert "Vakantsatt" in html
+    assert "Vakant" in html
+    assert "Vakantsatt" not in html
     assert "Tillsätts vid behov" in html  # Projektledare (expected_seats=0)
     assert "Gammal nedlagd post" not in html
     assert "Gammal Arkivarie" not in html
@@ -135,3 +136,65 @@ def test_seed_dev_follows_arbetsordning_2027_and_has_vacancies(settings):
     assert overview["standing_role_count"] >= 30
     assert overview["filled_role_count"] >= 15
     assert overview["vacant_role_count"] >= 5
+
+
+@pytest.mark.django_db
+def test_positions_inline_pen_assign_and_end_permissions(client):
+    regular = MemberFactory(is_staff=False, first_name="Vanlig", last_name="Sångare")
+    board_member = MemberFactory(is_staff=False, first_name="Styrelse", last_name="Ledamot")
+    candidate = MemberFactory(is_staff=False, first_name="Ny", last_name="Arkivarie")
+
+    styrelse = Group.objects.create(name="Styrelse", slug="styrelse", kind=GroupKind.MANUAL)
+    GroupMembership.objects.create(group=styrelse, member=board_member)
+    role = Role.objects.create(
+        name="Arkivarie",
+        slug="arkivarie",
+        primary_organ=Organ.FRISTAENDE,
+        expected_seats=1,
+    )
+
+    # Regular member cannot edit or assign
+    client.force_login(regular)
+    assert client.get(reverse("groups:role_edit", args=[role.pk])).status_code == 403
+    assert (
+        client.post(
+            reverse("groups:role_assign", args=[role.pk]),
+            {"member_id": candidate.pk},
+        ).status_code
+        == 403
+    )
+
+    # Board member can assign via inline HTMX endpoint and end mandate
+    client.force_login(board_member)
+    assign_res = client.post(
+        reverse("groups:role_assign", args=[role.pk]),
+        {"member_id": candidate.pk},
+        HTTP_HX_REQUEST="true",
+    )
+    assert assign_res.status_code == 200
+    assert "Ny Arkivarie" in assign_res.content.decode("utf-8")
+    assignment = RoleAssignment.objects.get(role=role, member=candidate)
+    assert assignment.end_date is None
+
+    end_res = client.post(
+        reverse("groups:assignment_end", args=[assignment.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert end_res.status_code == 200
+    assert "Vakant" in end_res.content.decode("utf-8")
+    assert not RoleAssignment.objects.filter(pk=assignment.pk).exists()
+
+    # Ending an older assignment preserves history with end_date = yesterday
+    older = RoleAssignment.objects.create(
+        member=candidate,
+        role=role,
+        start_date=date(2025, 1, 1),
+    )
+    end_old_res = client.post(
+        reverse("groups:assignment_end", args=[older.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+    assert end_old_res.status_code == 200
+    assert "Vakant" in end_old_res.content.decode("utf-8")
+    older.refresh_from_db()
+    assert older.end_date == date.today() - timedelta(days=1)

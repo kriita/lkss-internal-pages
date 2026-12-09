@@ -11,14 +11,18 @@ from django.utils import timezone
 from faker import Faker
 
 from events.models import (
+    Announcement,
     Event,
+    EventSlot,
     EventType,
     EventVisibility,
     Registration,
     RegistrationStatus,
     Reglist,
     ReglistTargetGroup,
+    SignupMode,
 )
+from events.services import snapshot_reglist_invitees
 from groups.models import (
     Group,
     GroupKind,
@@ -797,6 +801,8 @@ class Command(BaseCommand):
 
         if options["reset"]:
             self.stdout.write("Rensar befintlig utvecklingsdata...")
+            EventSlot.objects.all().delete()
+            Announcement.objects.all().delete()
             Registration.objects.all().delete()
             ReglistTargetGroup.objects.all().delete()
             Reglist.objects.all().delete()
@@ -1225,18 +1231,62 @@ class Command(BaseCommand):
         event_types: dict[str, EventType] = {}
         for slug, name, color in [
             ("rep", "Rep", "indigo"),
-            ("konsert", "Konsert", "amber"),
-            ("alumnevent", "Alumnevent", "emerald"),
+            ("sjungning", "Sjungning", "amber"),
+            ("fest", "Fest", "rose"),
+            ("resa", "Resa", "emerald"),
             ("ovrigt", "Övrigt", "slate"),
         ]:
-            et, _ = EventType.objects.get_or_create(
+            et, _ = EventType.objects.update_or_create(
                 slug=slug,
                 defaults={"name": name, "color": color},
             )
             event_types[slug] = et
 
+        # Bulletin-board announcements on Startsida
+        for title, body, pinned in [
+            (
+                "Vårterminens repertoar & stämrep",
+                "Alla noter till vårkonserten finns nu i Musicum. Glöm inte att svara på "
+                "anmälningslistorna inför kommande rep.",
+                True,
+            ),
+            (
+                "Nolle-P-sjungningar öppna för anmälan",
+                "Flera nya sjungningar under mottagningen ligger nu ute i Kalendariet. "
+                "Hoppa in på din stämma!",
+                False,
+            ),
+            (
+                "Frackprovning nästa tisdag",
+                "Ceremonimästaren finns på plats 17:30 före repet för nya sångare.",
+                False,
+            ),
+        ]:
+            Announcement.objects.get_or_create(
+                title=title,
+                defaults={
+                    "body": body,
+                    "is_pinned": pinned,
+                    "author": members_by_key["webbmaster"],
+                },
+            )
+
+        uppsala_tour, _ = Group.objects.get_or_create(
+            slug="uppsala-2027",
+            defaults={
+                "name": "Uppsalaturné 2027",
+                "kind": GroupKind.TOUR,
+                "year": 2027,
+                "sort_order": 205,
+            },
+        )
+        GroupMembership.objects.get_or_create(
+            group=uppsala_tour, member=members_by_key["webbmaster"]
+        )
+        GroupMembership.objects.get_or_create(group=uppsala_tour, member=members_by_key["sangare"])
+
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
-        events_spec = [
+        rsvp_events_spec = [
             (
                 "Tisdagsrep — Vårrepertoar",
                 "rep",
@@ -1246,26 +1296,84 @@ class Command(BaseCommand):
                 EventVisibility.ALL_MEMBERS,
                 [],
                 True,
+                None,
             ),
             (
                 "Tisdagsrep — Stämrep",
                 "rep",
-                now + timedelta(days=3),
+                now + timedelta(days=2),
                 2,
                 "Musicum, Linköping",
                 EventVisibility.ALL_MEMBERS,
                 [],
                 True,
+                None,
             ),
             (
-                "Vårkonsert i Domkyrkan",
-                "konsert",
+                "Tisdagsrep — Genrep inför konsert",
+                "rep",
+                now + timedelta(days=9),
+                2,
+                "Musicum, Linköping",
+                EventVisibility.ALL_MEMBERS,
+                [],
+                True,
+                None,
+            ),
+            (
+                "Extra söndagsrep — Vårkonsert",
+                "rep",
+                now + timedelta(days=14),
+                3,
+                "Musicum, Linköping",
+                EventVisibility.ALL_MEMBERS,
+                [],
+                True,
+                None,
+            ),
+            (
+                "Tisdagsrep — Körklang",
+                "rep",
+                now + timedelta(days=16),
+                2,
+                "Musicum, Linköping",
+                EventVisibility.ALL_MEMBERS,
+                [],
+                True,
+                None,
+            ),
+            (
+                "Vårkonsert i Domkyrkan (Helkör)",
+                "sjungning",
                 now + timedelta(days=21),
                 3,
                 "Linköpings domkyrka",
                 EventVisibility.ALL_MEMBERS,
                 [],
                 True,
+                None,
+            ),
+            (
+                "Vårsittning på VilleValla",
+                "fest",
+                now + timedelta(days=24),
+                4,
+                "VilleValla Pub",
+                EventVisibility.ALL_MEMBERS,
+                [],
+                True,
+                None,
+            ),
+            (
+                "Vårturné till Uppsala",
+                "resa",
+                now + timedelta(days=30),
+                48,
+                "Uppsala",
+                EventVisibility.ALL_MEMBERS,
+                [],
+                True,
+                uppsala_tour,
             ),
             (
                 "Styrelsemöte #4",
@@ -1276,26 +1384,21 @@ class Command(BaseCommand):
                 EventVisibility.GROUPS,
                 ["styrelse"],
                 False,
-            ),
-            (
-                "Alumnpub & Gamlingsträff",
-                "alumnevent",
-                now + timedelta(days=30),
-                4,
-                "VilleValla Pub",
-                EventVisibility.ALL_MEMBERS,
-                [],
-                True,
+                None,
             ),
         ]
 
         active_list: list[Member] = members_by_key["active_list"]
-        statuses = [
+        answered_statuses = [
             RegistrationStatus.YES,
             RegistrationStatus.YES,
             RegistrationStatus.NO,
             RegistrationStatus.MAYBE,
         ]
+        keep_pending_ids = {
+            members_by_key["sangare"].pk,
+            members_by_key["webbmaster"].pk,
+        }
 
         for (
             title,
@@ -1306,7 +1409,8 @@ class Command(BaseCommand):
             vis,
             target_slugs,
             with_reglist,
-        ) in events_spec:
+            tour_group,
+        ) in rsvp_events_spec:
             event, _ = Event.objects.get_or_create(
                 title=title,
                 start_at=start_at,
@@ -1315,6 +1419,8 @@ class Command(BaseCommand):
                     "end_at": start_at + timedelta(hours=hours),
                     "location": location,
                     "visibility": vis,
+                    "signup_mode": SignupMode.RSVP if with_reglist else SignupMode.NONE,
+                    "tour_group": tour_group,
                     "created_by": members_by_key["webbmaster"],
                 },
             )
@@ -1335,15 +1441,107 @@ class Command(BaseCommand):
                     group=groups["koren"],
                     defaults={"expected": True},
                 )
+                snapshot_reglist_invitees(reglist, [groups["koren"]])
                 for member in active_list[:12]:
-                    status = rng.choice(statuses)
-                    Registration.objects.get_or_create(
-                        reglist=reglist,
-                        member=member,
-                        defaults={
-                            "status": status,
-                            "comment": (
-                                "Kan bli sen 10 min" if status == RegistrationStatus.MAYBE else ""
-                            ),
-                        },
+                    if start_at > now and member.pk in keep_pending_ids:
+                        continue
+                    status = rng.choice(answered_statuses)
+                    Registration.objects.filter(reglist=reglist, member=member).update(
+                        status=status,
+                        comment=(
+                            "Kan bli sen 10 min" if status == RegistrationStatus.MAYBE else ""
+                        ),
+                    )
+
+        # Nolle-P slot-based Sjungningar (VVP Shift-style)
+        for idx, (title, days_ahead, location) in enumerate(
+            [
+                ("Nolle-P-sjungning: Kårallen", 4, "Kårallen"),
+                ("Nolle-P-sjungning: Ryds Herrgård", 6, "Ryds Herrgård"),
+                ("Nolle-P-sjungning: C-huset", 8, "Campus Valla, C-huset"),
+                ("Nolle-P-sjungning: Trädgårdsföreningen", 11, "Trädgårdsföreningen"),
+                ("Nolle-P-sjungning: Flamman", 13, "Flamman"),
+            ]
+        ):
+            start_at = now + timedelta(days=days_ahead)
+            ev, created = Event.objects.get_or_create(
+                title=title,
+                start_at=start_at,
+                defaults={
+                    "event_type": event_types["sjungning"],
+                    "end_at": start_at + timedelta(hours=1),
+                    "location": location,
+                    "visibility": EventVisibility.ALL_MEMBERS,
+                    "signup_mode": SignupMode.SLOTS,
+                    "created_by": members_by_key["webbmaster"],
+                },
+            )
+            if created:
+                order = 10
+                for part in [VoicePart.T1, VoicePart.T2, VoicePart.B1, VoicePart.B2]:
+                    for slot_i in range(2):
+                        assigned = None
+                        if slot_i == 0 and idx % 2 == 0:
+                            assigned = next(
+                                (
+                                    m
+                                    for m in active_list
+                                    if m.voice_part == part and m.pk not in keep_pending_ids
+                                ),
+                                None,
+                            )
+                        EventSlot.objects.create(
+                            event=ev,
+                            voice_part=part,
+                            member=assigned,
+                            sort_order=order,
+                        )
+                        order += 10
+
+        # Brödsjungning (Avtalskör) with substitute example "(ersätter ...)"
+        brod_start = now + timedelta(days=18)
+        brod_ev, brod_created = Event.objects.get_or_create(
+            title="Brödsjungning: Företagsmiddag (Avtalskör 1)",
+            start_at=brod_start,
+            defaults={
+                "event_type": event_types["sjungning"],
+                "end_at": brod_start + timedelta(hours=2),
+                "location": "Linköpings Konsert & Kongress",
+                "visibility": EventVisibility.ALL_MEMBERS,
+                "signup_mode": SignupMode.SLOTS,
+                "created_by": members_by_key["webbmaster"],
+            },
+        )
+        if brod_created:
+            avtal_members = list(active_list[:8])
+            for idx, m in enumerate(avtal_members):
+                part = (
+                    m.voice_part
+                    if m.voice_part
+                    in {VoicePart.T1, VoicePart.T2, VoicePart.B1, VoicePart.B2, VoicePart.DIR}
+                    else VoicePart.T1
+                )
+                if idx == 0:
+                    sub = next(
+                        (
+                            cand
+                            for cand in active_list[8:]
+                            if cand.voice_part == part and cand.pk != m.pk
+                        ),
+                        None,
+                    )
+                    EventSlot.objects.create(
+                        event=brod_ev,
+                        voice_part=part,
+                        member=sub,
+                        expected_member=m,
+                        sort_order=10 + idx,
+                    )
+                else:
+                    EventSlot.objects.create(
+                        event=brod_ev,
+                        voice_part=part,
+                        member=m,
+                        expected_member=m,
+                        sort_order=10 + idx,
                     )
