@@ -12,14 +12,14 @@
             Linköpings Studentsångares interna medlemsportal.
         </p>
         <div class="mt-4 flex flex-wrap gap-3">
-            <a href="{% url 'members:directory' %}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+            <a href="{% url 'events:list' %}" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+                Öppna Kalendarium
+            </a>
+            <a href="{% url 'members:directory' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Öppna Matrikeln
             </a>
             <a href="{% url 'members:my_profile' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Min profil
-            </a>
-            <a href="{% url 'members:edit_profile' %}" class="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                Redigera profil
             </a>
         </div>
     </section>
@@ -58,7 +58,7 @@
                 {% for event in upcoming_events %}
                 <li class="py-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-medium text-slate-900">{{ event.title }}</span>
+                        <a href="{% url 'events:detail' event.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ event.title }}</a>
                         <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
                             {{ event.event_type.name }}
                         </span>

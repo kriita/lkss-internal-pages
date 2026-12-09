@@ -274,7 +274,14 @@
                 <ul class="mt-1.5 divide-y divide-slate-100 text-sm">
                     {% for reg in upcoming_registrations %}
                     <li class="flex items-center justify-between py-2">
-                        <span>{{ reg.reglist.event.title }} <span class="text-xs text-slate-400">({{ reg.reglist.event.start_at|date:"Y-m-d" }})</span></span>
+                        <span>
+                            {% if reg.reglist.event %}
+                            <a href="{% url 'events:detail' reg.reglist.event.pk %}" class="font-medium text-slate-900 hover:text-indigo-600">{{ reg.reglist.event.title }}</a>
+                            {% else %}
+                            {{ reg.reglist.name }}
+                            {% endif %}
+                            <span class="text-xs text-slate-400">({{ reg.reglist.event.start_at|date:"Y-m-d" }})</span>
+                        </span>
                         <span class="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ reg.get_status_display }}</span>
                     </li>
                     {% endfor %}

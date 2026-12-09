@@ -17,6 +17,9 @@
                 </a>
                 {% if request.user.is_authenticated %}
                 <nav class="flex items-center gap-4 text-sm font-medium">
+                    <a href="{% url 'events:list' %}" class="text-slate-600 hover:text-slate-900">
+                        Kalendarium
+                    </a>
                     <a href="{% url 'members:directory' %}" class="text-slate-600 hover:text-slate-900">
                         Matrikel
                     </a>

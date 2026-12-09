@@ -10,30 +10,16 @@ from django.shortcuts import render
 from django.urls import include, path
 from django.utils import timezone
 
-from events.models import Event, EventVisibility
-from groups.services import resolve_group_member_ids
+from events.models import Event
+from events.services import visible_events_for_member
 from members.views import _directory_stats
 
 
 def home_view(request: HttpRequest) -> HttpResponse:
     """Authenticated portal landing page with choir summary and upcoming events."""
     now = timezone.now()
-    candidates = (
-        Event.objects.filter(start_at__gte=now)
-        .select_related("event_type")
-        .prefetch_related("audience_groups")
-        .order_by("start_at")[:15]
-    )
-    visible_events: list[Event] = []
-    for event in candidates:
-        if event.visibility == EventVisibility.ALL_MEMBERS:
-            visible_events.append(event)
-        else:
-            audience = event.audience_groups.all()
-            if any(request.user.pk in resolve_group_member_ids(g) for g in audience):
-                visible_events.append(event)
-        if len(visible_events) >= 5:
-            break
+    candidates = Event.objects.filter(start_at__gte=now).order_by("start_at")[:15]
+    visible_events = visible_events_for_member(request.user, candidates)[:5]
 
     context = {
         **_directory_stats(),
@@ -56,6 +42,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
     path("", include("members.urls")),
+    path("", include("events.urls")),
 ]
 
 if settings.DEBUG:

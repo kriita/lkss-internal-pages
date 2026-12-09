@@ -1,0 +1,56 @@
+{% if event_rows %}
+<div class="space-y-3">
+    {% for row in event_rows %}
+    <article class="rounded-lg border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                        {{ row.event.event_type.name }}
+                    </span>
+                    {% if row.event.visibility == 'groups' %}
+                    <span class="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                        Begränsad grupp
+                    </span>
+                    {% endif %}
+                    <h2 class="text-base font-semibold text-slate-900">
+                        <a href="{% url 'events:detail' row.event.pk %}" class="hover:text-indigo-600">
+                            {{ row.event.title }}
+                        </a>
+                    </h2>
+                </div>
+                <p class="text-sm text-slate-600">
+                    {% if row.event.is_all_day %}
+                        {{ row.event.start_at|date:"Y-m-d" }} (Heldag)
+                    {% else %}
+                        {{ row.event.start_at|date:"Y-m-d H:i" }} – {{ row.event.end_at|date:"H:i" }}
+                    {% endif %}
+                    {% if row.event.location %} · {{ row.event.location }}{% endif %}
+                </p>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-3">
+                {% if row.reglist %}
+                    {% if row.my_reg %}
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {% if row.my_reg.status == 'yes' %}bg-emerald-50 text-emerald-700{% elif row.my_reg.status == 'no' %}bg-red-50 text-red-700{% else %}bg-amber-50 text-amber-800{% endif %}">
+                        Ditt svar: {{ row.my_reg.get_status_display }}
+                    </span>
+                    {% else %}
+                    <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                        Ej svarat
+                    </span>
+                    {% endif %}
+                {% endif %}
+                <a href="{% url 'events:detail' row.event.pk %}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                    Visa →
+                </a>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-xs">
+    Inga händelser hittades för detta filter.
+</div>
+{% endif %}
