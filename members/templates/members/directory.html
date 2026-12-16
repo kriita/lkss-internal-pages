@@ -7,41 +7,42 @@
     <section class="lkss-card p-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold">Matrikel</h1>
+                <h1 class="text-2xl font-semibold sm:text-3xl">Matrikel</h1>
                 <p class="mt-1 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
                     Sök bland medlemmar eller bläddra per stämma och funktionärsgrupp.
                 </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="flex flex-wrap gap-1.5 text-xs font-medium">
-                    <span class="rounded-full bg-[#e8eef7] px-3 py-1 text-[#1d3354] dark:bg-[#1d3354]/60 dark:text-[#b6cff5]">
-                        Kören: {{ koren_count }}
-                    </span>
-                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">T1: {{ voice_counts.T1 }}</span>
-                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">T2: {{ voice_counts.T2 }}</span>
-                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">B1: {{ voice_counts.B1 }}</span>
-                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 dark:bg-[#1e2533]">B2: {{ voice_counts.B2 }}</span>
-                    {% if on_leave_count %}
-                    <span class="rounded-full bg-[#f7eed7] px-2.5 py-1 text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
-                        Tjänstlediga: {{ on_leave_count }}
-                    </span>
-                    {% endif %}
-                    <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        Aktiva totalt: {{ aktiva_count }}
-                    </span>
-                </div>
+            <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+                <span class="rounded-full bg-[#e6ecf7] px-3 py-1 text-[#1d3354] dark:bg-[#1d3354]/80 dark:text-[#b6cff5]">
+                    Kören: {{ koren_count }}
+                </span>
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-1 dark:bg-[#1d2535]">T1: {{ voice_counts.T1 }}</span>
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-1 dark:bg-[#1d2535]">T2: {{ voice_counts.T2 }}</span>
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-1 dark:bg-[#1d2535]">B1: {{ voice_counts.B1 }}</span>
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-1 dark:bg-[#1d2535]">B2: {{ voice_counts.B2 }}</span>
+                {% if on_leave_count %}
+                <span class="rounded-full bg-[#f8edd1] px-2.5 py-1 text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                    Tjänstlediga: {{ on_leave_count }}
+                </span>
+                {% endif %}
+                <span class="rounded-full bg-emerald-100/80 px-3 py-1 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                    Aktiva totalt: {{ aktiva_count }}
+                </span>
             </div>
         </div>
 
         {% if can_manage_members %}
-        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#e2dccd] pt-3 dark:border-[#2a3344]">
-            <a href="{% url 'members:create' %}" class="lkss-btn-primary px-3 py-1.5 text-xs">
-                + Ny medlem
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#e3dccb] pt-4 dark:border-[#2a3447]">
+            <a href="{% url 'members:create' %}" class="lkss-btn-primary lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">person_add</span>
+                Ny medlem
             </a>
-            <a href="{% url 'members:export_csv' %}" class="lkss-btn-secondary px-3 py-1.5 text-xs">
+            <a href="{% url 'members:export_csv' %}" class="lkss-btn-secondary lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">download</span>
                 Exportera CSV
             </a>
-            <a href="{% url 'members:export_google_groups' %}" class="lkss-btn-secondary px-3 py-1.5 text-xs">
+            <a href="{% url 'members:export_google_groups' %}" class="lkss-btn-secondary lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">mail</span>
                 Exportera Google Groups-CSV
             </a>
         </div>
@@ -49,20 +50,25 @@
 
         <form method="get" action="{% url 'members:directory' %}" class="mt-4 flex gap-2">
             <label for="matrikel-search" class="sr-only">Sök i matrikeln</label>
-            <input
-                id="matrikel-search"
-                type="search"
-                name="q"
-                value="{{ query }}"
-                placeholder="Sök namn, smeknamn, e-post, stämma eller färdighet..."
-                hx-get="{% url 'members:directory' %}"
-                hx-trigger="input changed delay:250ms, search"
-                hx-target="#directory-results"
-                hx-swap="innerHTML"
-                hx-push-url="true"
-                class="lkss-input mt-0"
-            >
-            <button type="submit" class="lkss-btn-primary shrink-0">
+            <div class="relative flex-1">
+                <span class="material-symbols-rounded pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[19px] text-[#575e6a] dark:text-[#9aa3b2]">
+                    search
+                </span>
+                <input
+                    id="matrikel-search"
+                    type="search"
+                    name="q"
+                    value="{{ query }}"
+                    placeholder="Sök namn, smeknamn, e-post, stämma eller färdighet..."
+                    hx-get="{% url 'members:directory' %}"
+                    hx-trigger="input changed delay:250ms, search"
+                    hx-target="#directory-results"
+                    hx-swap="innerHTML"
+                    hx-push-url="true"
+                    class="lkss-input mt-0 rounded-full pl-10"
+                >
+            </div>
+            <button type="submit" class="lkss-btn-primary lkss-ripple shrink-0">
                 Sök
             </button>
         </form>

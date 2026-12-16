@@ -1,15 +1,15 @@
-<div id="role-row-{{ item.role.pk }}" class="px-5 py-3.5">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+<div id="role-row-{{ item.role.pk }}" class="px-5 py-3.5 transition hover:bg-[#f4f0e6]/45 dark:hover:bg-[#1d2535]/40">
+    <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium">{{ item.role.name }}</span>
+                <span class="font-semibold">{{ item.role.name }}</span>
                 {% if item.role.short_code %}
-                <span class="rounded bg-[#f0ece1] px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
+                <span class="rounded-md bg-[#ede7d9] px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#1d2535] dark:text-[#9aa3b2]">
                     {{ item.role.short_code }}
                 </span>
                 {% endif %}
                 {% if item.role.email_address %}
-                <a href="mailto:{{ item.role.email_address }}" class="text-xs text-[#132238] hover:underline dark:text-[#e3bf66]">
+                <a href="mailto:{{ item.role.email_address }}" class="text-xs font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
                     {{ item.role.email_address }}
                 </a>
                 {% endif %}
@@ -27,22 +27,25 @@
 
         <div class="flex flex-wrap items-center gap-2">
             {% for ra in item.assignments %}
-            <a href="{% url 'members:profile' ra.member.pk %}" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60">
+            <a href="{% url 'members:profile' ra.member.pk %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 py-1 pr-3 pl-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-900/70">
+                <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white dark:bg-emerald-400 dark:text-[#0e1117]">
+                    {{ ra.member.first_name|slice:":1" }}{{ ra.member.last_name|slice:":1" }}
+                </span>
                 <span>{{ ra.member.full_name }}</span>
                 {% if ra.member.voice_part %}<span class="opacity-75">({{ ra.member.voice_part }})</span>{% endif %}
             </a>
             {% endfor %}
 
             {% if item.is_partially_vacant %}
-            <span class="rounded-full bg-[#ece9e0] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
+            <span class="rounded-full bg-[#ece7dc] px-3 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
                 {{ item.vacant_seats }} av {{ item.expected_seats }} vakant
             </span>
             {% elif item.is_vacant %}
-            <span class="rounded-full bg-[#ece9e0] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
+            <span class="rounded-full bg-[#ece7dc] px-3 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#272f3d] dark:text-[#9aa3b2]">
                 Vakant
             </span>
             {% elif item.expected_seats == 0 and item.active_count == 0 %}
-            <span class="rounded-full bg-[#f0ece1] px-2.5 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
+            <span class="rounded-full bg-[#ede7d9] px-3 py-1 text-xs font-medium text-[#575e6a] dark:bg-[#1d2535] dark:text-[#9aa3b2]">
                 Tillsätts vid behov
             </span>
             {% endif %}
@@ -55,9 +58,9 @@
                 hx-swap="outerHTML"
                 title="Redigera post"
                 aria-label="Redigera {{ item.role.name }}"
-                class="lkss-btn-icon"
+                class="lkss-btn-icon lkss-ripple"
             >
-                ✎
+                <span class="material-symbols-rounded text-[18px]">edit</span>
             </button>
             {% endif %}
         </div>

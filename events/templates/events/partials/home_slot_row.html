@@ -1,14 +1,14 @@
 <div id="home-slot-{{ sitem.open_slot.pk }}" class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
     <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded px-2 py-0.5 text-xs font-medium lkss-badge-{{ sitem.event.event_type.slug }}">
+            <span class="lkss-badge-{{ sitem.event.event_type.slug }}">
                 {{ sitem.event.event_type.name }}
             </span>
-            <a href="{% url 'events:detail' sitem.event.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+            <a href="{% url 'events:detail' sitem.event.pk %}" class="font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
                 {{ sitem.event.title }}
             </a>
-            <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
-                ({{ sitem.open_count }} ledig {{ sitem.open_slot.voice_part }})
+            <span class="rounded-full bg-[#f8edd1] px-2 py-0.5 text-[11px] font-semibold text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                {{ sitem.open_count }} ledig {{ sitem.open_slot.voice_part }}
             </span>
         </div>
         <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
@@ -25,7 +25,8 @@
             hx-swap="outerHTML"
         >
             {% csrf_token %}
-            <button type="submit" class="lkss-btn-gold px-3 py-1 text-xs">
+            <button type="submit" class="lkss-btn-gold lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">add_circle</span>
                 Anmäl ({{ sitem.open_slot.voice_part }})
             </button>
         </form>

@@ -8,7 +8,7 @@
         <h1 class="text-2xl font-semibold">
             {% if is_edit %}Redigera händelse{% else %}Ny händelse{% endif %}
         </h1>
-        <a href="{% if is_edit %}{% url 'events:detail' event.pk %}{% else %}{% url 'events:list' %}{% endif %}" class="lkss-btn-secondary">
+        <a href="{% if is_edit %}{% url 'events:detail' event.pk %}{% else %}{% url 'events:list' %}{% endif %}" class="lkss-btn-secondary lkss-ripple">
             Avbryt
         </a>
     </div>
@@ -98,9 +98,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-semibold">Antal platser per stämma</span>
                     <div class="flex flex-wrap gap-1.5 text-xs">
-                        <button type="button" onclick="lkssSetSlots(1,1,1,1,0)" class="lkss-btn-secondary px-2.5 py-1 text-xs">Kvartett (1-1-1-1)</button>
-                        <button type="button" onclick="lkssSetSlots(2,2,2,2,0)" class="lkss-btn-secondary px-2.5 py-1 text-xs">Dubbelkvartett (2-2-2-2)</button>
-                        <button type="button" onclick="lkssSetSlots(3,3,3,3,0)" class="lkss-btn-secondary px-2.5 py-1 text-xs">12-manna (3-3-3-3)</button>
+                        <button type="button" onclick="lkssSetSlots(1,1,1,1,0)" class="lkss-btn-secondary lkss-ripple px-3 py-1 text-xs">Kvartett (1-1-1-1)</button>
+                        <button type="button" onclick="lkssSetSlots(2,2,2,2,0)" class="lkss-btn-secondary lkss-ripple px-3 py-1 text-xs">Dubbelkvartett (2-2-2-2)</button>
+                        <button type="button" onclick="lkssSetSlots(3,3,3,3,0)" class="lkss-btn-secondary lkss-ripple px-3 py-1 text-xs">12-manna (3-3-3-3)</button>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -133,10 +133,11 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-2">
-            <a href="{% if is_edit %}{% url 'events:detail' event.pk %}{% else %}{% url 'events:list' %}{% endif %}" class="lkss-btn-secondary">
+            <a href="{% if is_edit %}{% url 'events:detail' event.pk %}{% else %}{% url 'events:list' %}{% endif %}" class="lkss-btn-secondary lkss-ripple">
                 Avbryt
             </a>
-            <button type="submit" class="lkss-btn-primary">
+            <button type="submit" class="lkss-btn-primary lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">save</span>
                 {% if is_edit %}Spara ändringar{% else %}Skapa händelse{% endif %}
             </button>
         </div>

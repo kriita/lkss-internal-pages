@@ -1,30 +1,31 @@
 {% if sections %}
-<div class="space-y-6">
+<div class="space-y-6 lkss-fade-in">
     {% for section in sections %}
     <section id="organ-{{ section.organ }}" class="lkss-card overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2dccd] px-5 py-3.5 dark:border-[#2a3344]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3dccb] bg-gradient-to-r from-[#132238]/[0.03] to-[#b88c2e]/[0.05] px-5 py-4 dark:border-[#2a3447] dark:from-[#1d3354]/40 dark:to-[#493714]/20">
             <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-base font-semibold">{{ section.title }}</h2>
+                <h2 class="text-lg font-semibold">{{ section.title }}</h2>
                 {% if section.short_code %}
-                <span class="rounded bg-[#f0ece1] px-2 py-0.5 font-mono text-xs font-medium dark:bg-[#1e2533]">
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-0.5 font-mono text-xs font-semibold dark:bg-[#1d2535]">
                     {{ section.short_code }}
                 </span>
                 {% endif %}
                 {% if section.email_address %}
-                <a href="mailto:{{ section.email_address }}" class="rounded bg-[#e8eef7] px-2 py-0.5 text-xs text-[#1d3354] hover:underline dark:bg-[#1d3354]/60 dark:text-[#b6cff5]">
+                <a href="mailto:{{ section.email_address }}" class="inline-flex items-center gap-1 rounded-full bg-[#e6ecf7] px-2.5 py-0.5 text-xs font-medium text-[#1d3354] hover:underline dark:bg-[#1d3354]/80 dark:text-[#b6cff5]">
+                    <span class="material-symbols-rounded text-[13px]">mail</span>
                     {{ section.email_address }}
                 </a>
                 {% endif %}
             </div>
             {% if section.vu_contact %}
             <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
-                Kontakt i VU: <span class="font-medium text-[#1c2128] dark:text-[#ece8df]">{{ section.vu_contact }}</span>
+                Kontakt i VU: <span class="font-semibold text-[#1c2128] dark:text-[#ece8df]">{{ section.vu_contact }}</span>
             </span>
             {% endif %}
         </div>
 
         {% if section.core_roles %}
-        <div class="divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
+        <div class="divide-y divide-[#e3dccb]/80 dark:divide-[#2a3447]">
             {% for item in section.core_roles %}
                 {% include "groups/partials/role_row.html" with item=item %}
             {% endfor %}
@@ -32,10 +33,10 @@
         {% endif %}
 
         {% if section.associated_roles %}
-        <div class="border-t border-[#e2dccd] bg-[#f0ece1]/80 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#575e6a] dark:border-[#2a3344] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
+        <div class="border-t border-[#e3dccb] bg-[#ede7d9]/75 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#575e6a] dark:border-[#2a3447] dark:bg-[#1d2535] dark:text-[#9aa3b2]">
             {{ section.associated_label|default:"Övriga poster" }}
         </div>
-        <div class="divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
+        <div class="divide-y divide-[#e3dccb]/80 dark:divide-[#2a3447]">
             {% for item in section.associated_roles %}
                 {% include "groups/partials/role_row.html" with item=item %}
             {% endfor %}
@@ -45,7 +46,7 @@
     {% endfor %}
 </div>
 {% else %}
-<div class="lkss-card p-8 text-center text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+<div class="lkss-card p-10 text-center text-sm text-[#575e6a] dark:text-[#9aa3b2]">
     {% if filter_mode == 'vakanta' %}
     Alla fasta poster är tillsatta!
     {% else %}

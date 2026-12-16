@@ -8,7 +8,7 @@
         <h1 class="text-2xl font-semibold">
             {% if is_edit %}Redigera medlem: {{ member.full_name }}{% else %}Lägg till ny medlem{% endif %}
         </h1>
-        <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary">
+        <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary lkss-ripple">
             Avbryt
         </a>
     </div>
@@ -88,11 +88,12 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 border-t border-[#e2dccd] pt-4 dark:border-[#2a3344]">
-            <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary">
+        <div class="flex items-center justify-end gap-3 border-t border-[#e3dccb] pt-4 dark:border-[#2a3447]">
+            <a href="{% if is_edit %}{% url 'members:profile' member.pk %}{% else %}{% url 'members:directory' %}{% endif %}" class="lkss-btn-secondary lkss-ripple">
                 Avbryt
             </a>
-            <button type="submit" class="lkss-btn-primary">
+            <button type="submit" class="lkss-btn-primary lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">save</span>
                 {% if is_edit %}Spara ändringar{% else %}Skapa medlem{% endif %}
             </button>
         </div>

@@ -1,48 +1,66 @@
 <div class="overflow-x-auto">
-    <table class="min-w-full divide-y divide-[#e2dccd] text-left text-sm dark:divide-[#2a3344]">
-        <thead class="bg-[#f0ece1] text-xs font-medium uppercase tracking-wider text-[#575e6a] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
+    <table class="min-w-full divide-y divide-[#e3dccb] text-left text-sm dark:divide-[#2a3447]">
+        <thead class="bg-[#ede7d9]/80 text-xs font-bold uppercase tracking-wider text-[#575e6a] dark:bg-[#1d2535] dark:text-[#9aa3b2]">
             <tr>
-                <th class="px-4 py-2.5">Namn</th>
-                <th class="px-4 py-2.5">Stämma</th>
-                <th class="px-4 py-2.5">Telefon</th>
-                <th class="px-4 py-2.5">E-post</th>
-                <th class="px-4 py-2.5 text-right">Profil</th>
+                <th class="px-5 py-3">Namn</th>
+                <th class="px-4 py-3">Stämma</th>
+                <th class="px-4 py-3">Telefon</th>
+                <th class="px-4 py-3">E-post</th>
+                <th class="px-5 py-3 text-right">Profil</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
+        <tbody class="divide-y divide-[#e3dccb]/70 dark:divide-[#2a3447]">
             {% for m in members %}
-            <tr class="hover:bg-[#f0ece1]/50 dark:hover:bg-[#1e2533]/50">
-                <td class="whitespace-nowrap px-4 py-2.5">
-                    <a href="{% url 'members:profile' m.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
-                        {{ m.full_name }}
-                    </a>
-                    {% if m.nickname %}
-                    <span class="ml-1 text-xs text-[#575e6a] dark:text-[#9aa3b2]">"{{ m.nickname }}"</span>
-                    {% endif %}
-                    {% if m.is_deceased %}
-                    <span class="ml-1 rounded bg-[#ece9e0] px-1.5 py-0.5 text-xs text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]" title="Avliden">†</span>
+            <tr class="transition hover:bg-[#f4f0e6]/60 dark:hover:bg-[#1d2535]/60">
+                <td class="whitespace-nowrap px-5 py-3">
+                    <div class="flex items-center gap-3">
+                        {% if m.photo %}
+                        <img src="{{ m.photo.url }}" alt="{{ m.full_name }}" class="h-8 w-8 rounded-full object-cover ring-2 ring-[#b88c2e]/25">
+                        {% else %}
+                        <span class="lkss-avatar">
+                            {{ m.first_name|slice:":1" }}{{ m.last_name|slice:":1" }}
+                        </span>
+                        {% endif %}
+                        <div>
+                            <a href="{% url 'members:profile' m.pk %}" class="font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+                                {{ m.full_name }}
+                            </a>
+                            {% if m.nickname %}
+                            <span class="ml-1 text-xs text-[#575e6a] dark:text-[#9aa3b2]">"{{ m.nickname }}"</span>
+                            {% endif %}
+                            {% if m.is_deceased %}
+                            <span class="ml-1 rounded-full bg-[#ece7dc] px-1.5 py-0.5 text-xs text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]" title="Avliden">†</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">
+                    {% if m.voice_part %}
+                    <span class="rounded-full bg-[#e6ecf7] px-2.5 py-0.5 text-xs font-semibold text-[#1d3354] dark:bg-[#1d3354]/80 dark:text-[#b6cff5]">
+                        {{ m.voice_part }}
+                    </span>
+                    {% else %}
+                    <span class="text-[#575e6a] dark:text-[#9aa3b2]">—</span>
                     {% endif %}
                 </td>
-                <td class="whitespace-nowrap px-4 py-2.5 text-[#575e6a] dark:text-[#9aa3b2]">
-                    {{ m.voice_part|default:"—" }}
-                </td>
-                <td class="whitespace-nowrap px-4 py-2.5 text-[#575e6a] dark:text-[#9aa3b2]">
+                <td class="whitespace-nowrap px-4 py-3 text-[#575e6a] dark:text-[#9aa3b2]">
                     {% if m.phone_mobile %}
                     <a href="tel:{{ m.phone_mobile }}" class="hover:underline">{{ m.phone_mobile }}</a>
                     {% else %}
                     —
                     {% endif %}
                 </td>
-                <td class="whitespace-nowrap px-4 py-2.5 text-[#575e6a] dark:text-[#9aa3b2]">
+                <td class="whitespace-nowrap px-4 py-3 text-[#575e6a] dark:text-[#9aa3b2]">
                     {% if m.email %}
                     <a href="mailto:{{ m.email }}" class="hover:underline">{{ m.email }}</a>
                     {% else %}
                     —
                     {% endif %}
                 </td>
-                <td class="whitespace-nowrap px-4 py-2.5 text-right">
-                    <a href="{% url 'members:profile' m.pk %}" class="font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
-                        Visa →
+                <td class="whitespace-nowrap px-5 py-3 text-right">
+                    <a href="{% url 'members:profile' m.pk %}" class="lkss-btn-tonal lkss-ripple px-3 py-1 text-xs">
+                        Visa
+                        <span class="material-symbols-rounded text-[15px]">arrow_forward</span>
                     </a>
                 </td>
             </tr>

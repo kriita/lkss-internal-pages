@@ -5,20 +5,21 @@
 {% block content %}
 <div class="mx-auto max-w-2xl space-y-6">
     <div>
-        <a href="{% url 'home' %}" class="lkss-btn-secondary">
-            ← Tillbaka till Startsidan
+        <a href="{% url 'home' %}" class="lkss-btn-secondary lkss-ripple">
+            <span class="material-symbols-rounded text-[18px]">arrow_back</span>
+            Tillbaka till Startsidan
         </a>
     </div>
 
     <section class="lkss-card p-6">
-        <h1 class="text-xl font-semibold">
+        <h1 class="text-2xl font-semibold">
             {% if is_edit %}Redigera anslag{% else %}Nytt anslag på Anslagstavlan{% endif %}
         </h1>
         <form method="post" class="mt-5 space-y-4">
             {% csrf_token %}
 
             <div>
-                <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium">
+                <label for="{{ form.title.id_for_label }}" class="block text-sm font-semibold">
                     {{ form.title.label }}
                 </label>
                 {{ form.title }}
@@ -28,7 +29,7 @@
             </div>
 
             <div>
-                <label for="{{ form.body.id_for_label }}" class="block text-sm font-medium">
+                <label for="{{ form.body.id_for_label }}" class="block text-sm font-semibold">
                     {{ form.body.label }}
                 </label>
                 {{ form.body }}
@@ -37,14 +38,16 @@
                 {% endif %}
             </div>
 
-            <label class="flex items-center gap-2 text-sm font-medium">
+            <label class="lkss-radio-card">
                 {{ form.is_pinned }}
+                <span class="material-symbols-rounded text-[18px]">push_pin</span>
                 {{ form.is_pinned.label }}
             </label>
 
-            <div class="flex items-center justify-end gap-3 border-t border-[#e2dccd] pt-4 dark:border-[#2a3344]">
-                <a href="{% url 'home' %}" class="lkss-btn-secondary">Avbryt</a>
-                <button type="submit" class="lkss-btn-primary">
+            <div class="flex items-center justify-end gap-3 border-t border-[#e3dccb] pt-4 dark:border-[#2a3447]">
+                <a href="{% url 'home' %}" class="lkss-btn-secondary lkss-ripple">Avbryt</a>
+                <button type="submit" class="lkss-btn-primary lkss-ripple">
+                    <span class="material-symbols-rounded text-[18px]">save</span>
                     {% if is_edit %}Spara ändringar{% else %}Publicera anslag{% endif %}
                 </button>
             </div>

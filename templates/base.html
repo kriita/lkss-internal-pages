@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}LKSS Internwebb{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..600,0..1,0&display=swap" rel="stylesheet">
     <script>
         (function () {
             var stored = localStorage.getItem("lkss-theme");
@@ -18,82 +21,100 @@
     </script>
     {% tailwind_css %}
     {% htmx_script %}
+    <script src="{% static 'js/lkss-ui.js' %}" defer></script>
 </head>
 <body class="flex min-h-screen flex-col antialiased" hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
-    <header class="border-b-2 border-[#b88c2e] bg-[#132238] text-[#fdfcf9] shadow-sm">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-            <div class="flex items-center gap-6">
-                <a href="{% url 'home' %}" class="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white">
-                    <img src="{% static 'images/lkss_logo_white.png' %}" alt="LKSS" class="h-8 w-auto">
+    <header class="sticky top-0 z-40 border-b border-[#d4aa48]/40 bg-[#132238]/95 text-[#fdfcf9] shadow-[0_4px_20px_-4px_rgba(11,22,38,0.45)] backdrop-blur-md">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+            <div class="flex items-center gap-4 sm:gap-6">
+                <a href="{% url 'home' %}" class="lkss-ripple flex items-center gap-2.5 rounded-full py-1 pr-2 text-lg font-semibold tracking-tight text-white transition hover:opacity-90">
+                    <img src="{% static 'images/lkss_logo_white.png' %}" alt="LKSS" class="h-8 w-auto drop-shadow-xs">
                     <span class="lkss-heading">LKSS Internwebb</span>
                 </a>
                 {% if request.user.is_authenticated %}
-                <nav class="flex flex-wrap items-center gap-1 text-sm font-medium sm:gap-2">
-                    <a href="{% url 'home' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.url_name == 'home' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
-                        Startsida
+                <nav class="flex flex-wrap items-center gap-1 text-xs font-semibold sm:text-sm">
+                    <a href="{% url 'home' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition {% if request.resolver_match.url_name == 'home' %}bg-[#d4aa48]/20 text-[#f0cf7d] ring-1 ring-[#e3bf66]/35{% else %}text-slate-200 hover:bg-white/10 hover:text-white{% endif %}">
+                        <span class="material-symbols-rounded {% if request.resolver_match.url_name == 'home' %}lkss-icon-filled{% endif %}">home</span>
+                        <span>Startsida</span>
                     </a>
-                    <a href="{% url 'events:list' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'events' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
-                        Kalendarium
+                    <a href="{% url 'events:list' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition {% if request.resolver_match.app_name == 'events' %}bg-[#d4aa48]/20 text-[#f0cf7d] ring-1 ring-[#e3bf66]/35{% else %}text-slate-200 hover:bg-white/10 hover:text-white{% endif %}">
+                        <span class="material-symbols-rounded {% if request.resolver_match.app_name == 'events' %}lkss-icon-filled{% endif %}">calendar_month</span>
+                        <span>Kalendarium</span>
                     </a>
-                    <a href="{% url 'members:directory' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'members' and request.resolver_match.url_name != 'my_profile' and request.resolver_match.url_name != 'edit_profile' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
-                        Matrikel
+                    <a href="{% url 'members:directory' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition {% if request.resolver_match.app_name == 'members' and request.resolver_match.url_name != 'my_profile' and request.resolver_match.url_name != 'edit_profile' %}bg-[#d4aa48]/20 text-[#f0cf7d] ring-1 ring-[#e3bf66]/35{% else %}text-slate-200 hover:bg-white/10 hover:text-white{% endif %}">
+                        <span class="material-symbols-rounded {% if request.resolver_match.app_name == 'members' and request.resolver_match.url_name != 'my_profile' and request.resolver_match.url_name != 'edit_profile' %}lkss-icon-filled{% endif %}">groups</span>
+                        <span>Matrikel</span>
                     </a>
-                    <a href="{% url 'groups:positions' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.app_name == 'groups' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
-                        Poster
+                    <a href="{% url 'groups:positions' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition {% if request.resolver_match.app_name == 'groups' %}bg-[#d4aa48]/20 text-[#f0cf7d] ring-1 ring-[#e3bf66]/35{% else %}text-slate-200 hover:bg-white/10 hover:text-white{% endif %}">
+                        <span class="material-symbols-rounded {% if request.resolver_match.app_name == 'groups' %}lkss-icon-filled{% endif %}">badge</span>
+                        <span>Poster</span>
                     </a>
-                    <a href="{% url 'members:my_profile' %}" class="rounded-md px-2.5 py-1.5 transition {% if request.resolver_match.url_name == 'my_profile' or request.resolver_match.url_name == 'edit_profile' %}bg-[#1d3354] text-[#e3bf66]{% else %}text-slate-200 hover:bg-[#1d3354]/70 hover:text-white{% endif %}">
-                        Min profil
+                    <a href="{% url 'members:my_profile' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition {% if request.resolver_match.url_name == 'my_profile' or request.resolver_match.url_name == 'edit_profile' %}bg-[#d4aa48]/20 text-[#f0cf7d] ring-1 ring-[#e3bf66]/35{% else %}text-slate-200 hover:bg-white/10 hover:text-white{% endif %}">
+                        <span class="material-symbols-rounded {% if request.resolver_match.url_name == 'my_profile' or request.resolver_match.url_name == 'edit_profile' %}lkss-icon-filled{% endif %}">person</span>
+                        <span>Min profil</span>
                     </a>
                 </nav>
                 {% endif %}
             </div>
 
-            <div class="flex items-center gap-3 text-sm">
+            <div class="flex items-center gap-2 text-sm">
                 <button
                     id="theme-toggle"
                     type="button"
                     onclick="window.lkssToggleTheme()"
                     title="Växla ljust/mörkt tema"
                     aria-label="Växla ljust/mörkt tema"
-                    class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#e3bf66] transition hover:bg-white/15"
+                    class="lkss-ripple inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-[#e3bf66] transition hover:bg-white/15 active:scale-95"
                 >
-                    <span class="dark:hidden">☾</span>
-                    <span class="hidden dark:inline">☀</span>
+                    <span class="material-symbols-rounded dark:hidden">dark_mode</span>
+                    <span class="material-symbols-rounded hidden dark:inline">light_mode</span>
                 </button>
                 {% if request.user.is_authenticated %}
-                <a href="{% url 'members:my_profile' %}" class="hidden text-slate-200 hover:text-[#e3bf66] sm:inline">
-                    {{ request.user.full_name|default:request.user.email }}
+                <a href="{% url 'members:my_profile' %}" class="lkss-ripple hidden items-center gap-2 rounded-full bg-white/8 py-1 pr-3 pl-1.5 text-xs font-medium text-slate-100 transition hover:bg-white/15 sm:inline-flex">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#d4aa48] text-[11px] font-bold text-[#0e1117]">
+                        {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
+                    </span>
+                    <span>{{ request.user.full_name|default:request.user.email }}</span>
                 </a>
                 <form method="post" action="{% url 'account_logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="cursor-pointer rounded-md border border-white/15 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white">
-                        Logga ut
+                    <button type="submit" class="lkss-ripple inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/12 hover:text-white active:scale-95">
+                        <span class="material-symbols-rounded text-[16px]">logout</span>
+                        <span class="hidden sm:inline">Logga ut</span>
                     </button>
                 </form>
                 {% endif %}
             </div>
         </div>
+        <div id="lkss-htmx-bar" class="h-0.5 w-full bg-gradient-to-r from-[#b88c2e] via-[#f0cf7d] to-[#b88c2e] opacity-0 transition-opacity duration-200"></div>
     </header>
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        {% if messages %}
-        <ul class="mb-4 space-y-2">
-            {% for message in messages %}
-            <li class="rounded-lg border px-4 py-2.5 text-sm {% if 'error' in message.tags %}border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200{% elif 'success' in message.tags %}border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-200{% else %}border-[#e2dccd] bg-[#fdfcf9] text-[#1c2128] dark:border-[#2a3344] dark:bg-[#171c26] dark:text-[#ece8df]{% endif %}">
-                {{ message }}
-            </li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="mt-auto border-t border-[#e2dccd] py-4 text-center text-xs text-[#575e6a] dark:border-[#2a3344] dark:text-[#9aa3b2]">
+    {% if messages %}
+    <div class="fixed right-4 bottom-4 z-50 flex max-w-sm flex-col gap-2" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="lkss-toast flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_8px_28px_-4px_rgba(19,34,56,0.28)] {% if 'error' in message.tags %}border-red-300 bg-red-950 text-red-50{% elif 'success' in message.tags %}border-emerald-400/40 bg-[#132238] text-[#fdfcf9] dark:bg-[#1e293b]{% else %}border-[#d4aa48]/40 bg-[#132238] text-[#fdfcf9]{% endif %}">
+            <span class="material-symbols-rounded lkss-icon-filled {% if 'error' in message.tags %}text-red-300{% elif 'success' in message.tags %}text-emerald-400{% else %}text-[#e3bf66]{% endif %}">
+                {% if 'error' in message.tags %}error{% elif 'success' in message.tags %}check_circle{% else %}info{% endif %}
+            </span>
+            <span class="flex-1">{{ message }}</span>
+            <button type="button" onclick="this.parentElement.remove()" aria-label="Stäng" class="cursor-pointer rounded-full p-0.5 opacity-70 transition hover:opacity-100">
+                <span class="material-symbols-rounded text-[18px]">close</span>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <footer class="mt-auto border-t border-[#e3dccb] py-5 text-center text-xs text-[#575e6a] dark:border-[#2a3447] dark:text-[#9aa3b2]">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4">
             <span>Linköpings Studentsångare · internt.lkss.se</span>
             {% if request.user.is_authenticated and request.user.is_superuser %}
-            <a href="{% url 'admin:index' %}" class="hover:text-[#132238] hover:underline dark:hover:text-[#e3bf66]">
+            <a href="{% url 'admin:index' %}" class="inline-flex items-center gap-1 hover:text-[#132238] hover:underline dark:hover:text-[#e3bf66]">
+                <span class="material-symbols-rounded text-[15px]">admin_panel_settings</span>
                 Django Admin
             </a>
             {% endif %}

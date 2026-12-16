@@ -1,17 +1,17 @@
 {% if search_results is not None %}
-<section class="lkss-card overflow-hidden">
-    <div class="flex items-center justify-between border-b border-[#e2dccd] px-4 py-3 dark:border-[#2a3344]">
+<section class="lkss-card lkss-fade-in overflow-hidden">
+    <div class="flex items-center justify-between border-b border-[#e3dccb] px-5 py-3.5 dark:border-[#2a3447]">
         <h2 class="text-sm font-semibold">
             Sökresultat för "{{ query }}"
         </h2>
-        <span class="rounded-full bg-[#f0ece1] px-2.5 py-0.5 text-xs font-medium dark:bg-[#1e2533]">
+        <span class="rounded-full bg-[#ede7d9] px-2.5 py-0.5 text-xs font-semibold dark:bg-[#1d2535]">
             {{ search_results|length }} träff{{ search_results|length|pluralize:"ar" }}
         </span>
     </div>
     {% if search_results %}
         {% include "members/partials/member_table.html" with members=search_results %}
     {% else %}
-        <p class="px-4 py-8 text-center text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+        <p class="px-4 py-10 text-center text-sm text-[#575e6a] dark:text-[#9aa3b2]">
             Inga medlemmar matchade "{{ query }}".
         </p>
     {% endif %}
@@ -20,26 +20,29 @@
 <div class="space-y-3">
     {% for section in sections %}
     <details class="group lkss-card overflow-hidden" {% if section.default_open %}open{% endif %}>
-        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold hover:bg-[#f0ece1]/60 dark:hover:bg-[#1e2533]/60">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-semibold transition hover:bg-[#f4f0e6]/70 dark:hover:bg-[#1d2535]/70">
             <div class="flex items-center gap-3">
                 <span>{{ section.title }}</span>
-                <span class="rounded-full bg-[#f0ece1] px-2.5 py-0.5 text-xs font-medium dark:bg-[#1e2533]">
+                <span class="rounded-full bg-[#ede7d9] px-2.5 py-0.5 text-xs font-semibold dark:bg-[#1d2535]">
                     {{ section.count }}
                 </span>
                 {% if section.email_address %}
-                <span class="hidden rounded bg-[#e8eef7] px-2 py-0.5 text-xs font-normal text-[#1d3354] sm:inline dark:bg-[#1d3354]/60 dark:text-[#b6cff5]">
+                <span class="hidden rounded-full bg-[#e6ecf7] px-2.5 py-0.5 text-xs font-medium text-[#1d3354] sm:inline dark:bg-[#1d3354]/80 dark:text-[#b6cff5]">
                     {{ section.email_address }}
                 </span>
                 {% endif %}
             </div>
-            <span class="text-xs font-normal text-[#575e6a] group-open:hidden dark:text-[#9aa3b2]">Visa</span>
-            <span class="hidden text-xs font-normal text-[#575e6a] group-open:inline dark:text-[#9aa3b2]">Dölj</span>
+            <span class="inline-flex items-center gap-1 text-xs font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                <span class="group-open:hidden">Visa</span>
+                <span class="hidden group-open:inline">Dölj</span>
+                <span class="material-symbols-rounded text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+            </span>
         </summary>
-        <div class="border-t border-[#e2dccd] dark:border-[#2a3344]">
+        <div class="border-t border-[#e3dccb] dark:border-[#2a3447]">
             {% if section.members %}
                 {% include "members/partials/member_table.html" with members=section.members %}
             {% else %}
-                <p class="px-4 py-4 text-sm text-[#575e6a] dark:text-[#9aa3b2]">Inga medlemmar i denna grupp.</p>
+                <p class="px-5 py-4 text-sm text-[#575e6a] dark:text-[#9aa3b2]">Inga medlemmar i denna grupp.</p>
             {% endif %}
         </div>
     </details>

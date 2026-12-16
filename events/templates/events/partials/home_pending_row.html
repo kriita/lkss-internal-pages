@@ -1,22 +1,28 @@
-<div id="pending-reg-{{ item.reglist.pk }}" class="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-    <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded px-2 py-0.5 text-xs font-medium lkss-badge-{{ item.event.event_type.slug }}">
-                {{ item.event.event_type.name }}
-            </span>
-            <a href="{% url 'events:detail' item.event.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
-                {{ item.event.title }}
-            </a>
+<div id="pending-reg-{{ item.reglist.pk }}" class="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex min-w-0 items-center gap-3">
+        <div class="lkss-date-tile">
+            <span class="text-[10px] font-bold uppercase text-[#b88c2e] dark:text-[#e3bf66]">{{ item.event.start_at|date:"M" }}</span>
+            <span class="text-base font-bold">{{ item.event.start_at|date:"j" }}</span>
         </div>
-        <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
-            {{ item.event.start_at|date:"Y-m-d H:i" }}
-            {% if item.deadline %}
-                · Sista svar:
-                <span class="{% if item.deadline_passed %}font-medium text-red-600 dark:text-red-400{% endif %}">
-                    {{ item.deadline|date:"Y-m-d H:i" }}
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="lkss-badge-{{ item.event.event_type.slug }}">
+                    {{ item.event.event_type.name }}
                 </span>
-            {% endif %}
-        </p>
+                <a href="{% url 'events:detail' item.event.pk %}" class="font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+                    {{ item.event.title }}
+                </a>
+            </div>
+            <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                {{ item.event.start_at|date:"H:i" }}
+                {% if item.deadline %}
+                    · Sista svar:
+                    <span class="{% if item.deadline_passed %}font-semibold text-red-600 dark:text-red-400{% endif %}">
+                        {{ item.deadline|date:"Y-m-d H:i" }}
+                    </span>
+                {% endif %}
+            </p>
+        </div>
     </div>
 
     {% if not item.deadline_passed %}
@@ -30,7 +36,8 @@
         >
             {% csrf_token %}
             <input type="hidden" name="status" value="yes">
-            <button type="submit" class="lkss-btn-primary px-3 py-1 text-xs">
+            <button type="submit" class="lkss-btn-primary lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">check</span>
                 Anmäl
             </button>
         </form>
@@ -43,7 +50,8 @@
         >
             {% csrf_token %}
             <input type="hidden" name="status" value="no">
-            <button type="submit" class="lkss-btn-secondary px-3 py-1 text-xs">
+            <button type="submit" class="lkss-btn-secondary lkss-ripple px-3.5 py-1.5 text-xs">
+                <span class="material-symbols-rounded text-[16px]">close</span>
                 Avanmäl
             </button>
         </form>

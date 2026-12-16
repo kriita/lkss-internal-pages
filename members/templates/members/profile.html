@@ -6,72 +6,80 @@
 <div class="space-y-6">
     <!-- Top action bar -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <a href="{% url 'members:directory' %}" class="lkss-btn-secondary">
-            ← Tillbaka till Matrikeln
+        <a href="{% url 'members:directory' %}" class="lkss-btn-secondary lkss-ripple">
+            <span class="material-symbols-rounded text-[18px]">arrow_back</span>
+            Tillbaka till Matrikeln
         </a>
         <div class="flex flex-wrap items-center gap-2">
             {% if not is_own_profile and not member.is_deceased and member.swish_url %}
-            <a href="{{ member.swish_url }}" class="inline-flex items-center rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-500">
+            <a href="{{ member.swish_url }}" class="lkss-btn-success lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">payments</span>
                 Swisha {{ member.first_name }}
             </a>
             {% endif %}
             {% if is_own_profile %}
-            <a href="{% url 'account_change_password' %}" class="lkss-btn-secondary">
+            <a href="{% url 'account_change_password' %}" class="lkss-btn-secondary lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">key</span>
                 Byt lösenord
             </a>
-            <a href="{% url 'members:edit_profile' %}" class="lkss-btn-primary">
-                ✎ Ändra info
+            <a href="{% url 'members:edit_profile' %}" class="lkss-btn-primary lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">edit</span>
+                Ändra info
             </a>
             {% endif %}
             {% if can_manage_members %}
-            <a href="{% url 'members:admin_edit' member.pk %}" class="lkss-btn-secondary">
-                ✎ Redigera medlem
+            <a href="{% url 'members:admin_edit' member.pk %}" class="lkss-btn-tonal lkss-ripple">
+                <span class="material-symbols-rounded text-[18px]">manage_accounts</span>
+                Redigera medlem
             </a>
             {% endif %}
         </div>
     </div>
 
-    <!-- Profile header card -->
-    <section class="lkss-card p-6">
-        <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div class="shrink-0">
-                {% if member.photo %}
-                <img src="{{ member.photo.url }}" alt="{{ member.full_name }}" class="h-28 w-28 rounded-xl border border-[#e2dccd] object-cover dark:border-[#2a3344]">
-                {% else %}
-                <div class="flex h-28 w-28 items-center justify-center rounded-xl border border-[#e2dccd] bg-[#f0ece1] text-2xl font-semibold text-[#575e6a] dark:border-[#2a3344] dark:bg-[#1e2533] dark:text-[#9aa3b2]">
-                    {{ member.first_name|slice:":1" }}{{ member.last_name|slice:":1" }}
-                </div>
-                {% endif %}
-            </div>
-            <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-2xl font-bold">
-                        {% if member.title %}{{ member.title }} {% endif %}{{ member.full_name }}
-                    </h1>
-                    {% if member.nickname %}
-                    <span class="text-base text-[#575e6a] dark:text-[#9aa3b2]">"{{ member.nickname }}"</span>
+    <!-- Profile hero card with concert-hall banner -->
+    <section class="lkss-card overflow-hidden">
+        <div class="h-24 bg-gradient-to-r from-[#132238] via-[#1d3354] to-[#294670]"></div>
+        <div class="px-6 pb-6">
+            <div class="-mt-12 flex flex-col gap-5 sm:flex-row sm:items-end">
+                <div class="shrink-0">
+                    {% if member.photo %}
+                    <img src="{{ member.photo.url }}" alt="{{ member.full_name }}" class="h-28 w-28 rounded-2xl border-4 border-[#fdfcf9] object-cover shadow-md dark:border-[#161c28]">
+                    {% else %}
+                    <div class="flex h-28 w-28 items-center justify-center rounded-2xl border-4 border-[#fdfcf9] bg-[#132238] text-2xl font-bold text-[#e3bf66] shadow-md ring-1 ring-[#b88c2e]/30 dark:border-[#161c28]">
+                        {{ member.first_name|slice:":1" }}{{ member.last_name|slice:":1" }}
+                    </div>
                     {% endif %}
                 </div>
-                <div class="flex flex-wrap gap-2 text-xs font-medium">
-                    {% if member.voice_part %}
-                    <span class="rounded-full bg-[#e8eef7] px-2.5 py-0.5 text-[#1d3354] dark:bg-[#1d3354]/60 dark:text-[#b6cff5]">
-                        {{ member.get_voice_part_display }}
-                    </span>
-                    {% endif %}
-                    <span class="rounded-full bg-[#f0ece1] px-2.5 py-0.5 dark:bg-[#1e2533]">
-                        {{ member.get_membership_status_display }}
-                    </span>
-                    {% if member.is_deceased %}
-                    <span class="rounded-full bg-[#ece9e0] px-2.5 py-0.5 text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]">
-                        † Avliden {{ member.deceased_date|date:"Y-m-d" }}
-                    </span>
-                    {% endif %}
+                <div class="flex-1 space-y-2 pt-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-2xl font-bold sm:text-3xl">
+                            {% if member.title %}{{ member.title }} {% endif %}{{ member.full_name }}
+                        </h1>
+                        {% if member.nickname %}
+                        <span class="text-base text-[#575e6a] dark:text-[#9aa3b2]">"{{ member.nickname }}"</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                        {% if member.voice_part %}
+                        <span class="rounded-full bg-[#e6ecf7] px-3 py-0.5 text-[#1d3354] dark:bg-[#1d3354]/80 dark:text-[#b6cff5]">
+                            {{ member.get_voice_part_display }}
+                        </span>
+                        {% endif %}
+                        <span class="rounded-full bg-[#ede7d9] px-3 py-0.5 dark:bg-[#1d2535]">
+                            {{ member.get_membership_status_display }}
+                        </span>
+                        {% if member.is_deceased %}
+                        <span class="rounded-full bg-[#ece7dc] px-3 py-0.5 text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]">
+                            † Avliden {{ member.deceased_date|date:"Y-m-d" }}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+                        {% if member.postal_address %}{{ member.postal_address }}{% endif %}
+                        {% if member.postal_address and member.phone_mobile %} · {% endif %}
+                        {% if member.phone_mobile %}{{ member.phone_mobile }}{% endif %}
+                    </p>
                 </div>
-                <p class="text-sm text-[#575e6a] dark:text-[#9aa3b2]">
-                    {% if member.postal_address %}{{ member.postal_address }}{% endif %}
-                    {% if member.postal_address and member.phone_mobile %} · {% endif %}
-                    {% if member.phone_mobile %}{{ member.phone_mobile }}{% endif %}
-                </p>
             </div>
         </div>
     </section>
@@ -80,18 +88,27 @@
         <!-- Left column: Contact & Private -->
         <div class="space-y-6 lg:col-span-5">
             <section class="lkss-card p-5">
-                <h2 class="text-base font-semibold">Kontaktuppgifter</h2>
-                <dl class="mt-3 divide-y divide-[#e2dccd] text-sm dark:divide-[#2a3344]">
-                    <div class="flex justify-between gap-4 py-2">
-                        <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">E-post</dt>
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[19px] text-[#b88c2e] dark:text-[#e3bf66]">contact_mail</span>
+                    Kontaktuppgifter
+                </h2>
+                <dl class="mt-3 divide-y divide-[#e3dccb]/80 text-sm dark:divide-[#2a3447]">
+                    <div class="flex justify-between gap-4 py-2.5">
+                        <dt class="inline-flex items-center gap-1.5 font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                            <span class="material-symbols-rounded text-[16px]">mail</span>
+                            E-post
+                        </dt>
                         <dd class="text-right">
                             {% if member.email %}
-                            <a href="mailto:{{ member.email }}" class="text-[#132238] hover:underline dark:text-[#e3bf66]">{{ member.email }}</a>
+                            <a href="mailto:{{ member.email }}" class="font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">{{ member.email }}</a>
                             {% else %}—{% endif %}
                         </dd>
                     </div>
-                    <div class="flex justify-between gap-4 py-2">
-                        <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Mobil</dt>
+                    <div class="flex justify-between gap-4 py-2.5">
+                        <dt class="inline-flex items-center gap-1.5 font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                            <span class="material-symbols-rounded text-[16px]">call</span>
+                            Mobil
+                        </dt>
                         <dd class="text-right">
                             {% if member.phone_mobile %}
                             <a href="tel:{{ member.phone_mobile }}" class="hover:underline">{{ member.phone_mobile }}</a>
@@ -99,19 +116,22 @@
                         </dd>
                     </div>
                     {% if member.phone_home %}
-                    <div class="flex justify-between gap-4 py-2">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Hemtelefon</dt>
                         <dd class="text-right">{{ member.phone_home }}</dd>
                     </div>
                     {% endif %}
                     {% if member.phone_work %}
-                    <div class="flex justify-between gap-4 py-2">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Arbete</dt>
                         <dd class="text-right">{{ member.phone_work }}</dd>
                     </div>
                     {% endif %}
-                    <div class="flex justify-between gap-4 py-2">
-                        <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Adress</dt>
+                    <div class="flex justify-between gap-4 py-2.5">
+                        <dt class="inline-flex items-center gap-1.5 font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                            <span class="material-symbols-rounded text-[16px]">location_on</span>
+                            Adress
+                        </dt>
                         <dd class="text-right">
                             {% if member.address_line1 or member.postal_address %}
                                 {% if member.address_line1 %}{{ member.address_line1 }}<br>{% endif %}
@@ -122,16 +142,22 @@
                         </dd>
                     </div>
                     {% if member.company %}
-                    <div class="flex justify-between gap-4 py-2">
-                        <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Företag / Lärosäte</dt>
+                    <div class="flex justify-between gap-4 py-2.5">
+                        <dt class="inline-flex items-center gap-1.5 font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                            <span class="material-symbols-rounded text-[16px]">business</span>
+                            Företag / Lärosäte
+                        </dt>
                         <dd class="text-right">{{ member.company }}</dd>
                     </div>
                     {% endif %}
                     {% if member.website %}
-                    <div class="flex justify-between gap-4 py-2">
-                        <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Webbplats</dt>
+                    <div class="flex justify-between gap-4 py-2.5">
+                        <dt class="inline-flex items-center gap-1.5 font-medium text-[#575e6a] dark:text-[#9aa3b2]">
+                            <span class="material-symbols-rounded text-[16px]">public</span>
+                            Webbplats
+                        </dt>
                         <dd class="text-right">
-                            <a href="{{ member.website }}" target="_blank" rel="noopener noreferrer" class="text-[#132238] hover:underline dark:text-[#e3bf66]">
+                            <a href="{{ member.website }}" target="_blank" rel="noopener noreferrer" class="font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
                                 {{ member.website }}
                             </a>
                         </dd>
@@ -141,10 +167,13 @@
             </section>
 
             {% if can_view_private %}
-            <section class="rounded-xl border border-[#b88c2e]/40 bg-[#f7eed7]/45 p-5 shadow-xs dark:border-[#e3bf66]/35 dark:bg-[#2a2417]/50">
-                <h2 class="text-base font-semibold">Privat & administrativ info</h2>
+            <section class="rounded-2xl border border-[#b88c2e]/45 bg-[#f8edd1]/45 p-5 shadow-xs dark:border-[#e3bf66]/35 dark:bg-[#2a2417]/55">
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[18px] text-[#8a6111] dark:text-[#e3bf66]">lock</span>
+                    Privat & administrativ info
+                </h2>
                 <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">Endast synligt för dig själv och administratörer.</p>
-                <dl class="mt-3 divide-y divide-[#e2dccd] text-sm dark:divide-[#3a3323]">
+                <dl class="mt-3 divide-y divide-[#e3dccb]/80 text-sm dark:divide-[#3a3323]">
                     <div class="flex justify-between gap-4 py-2">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Personnummer</dt>
                         <dd class="text-right">{{ member.personal_number|default:"—" }}</dd>
@@ -176,34 +205,37 @@
         <!-- Right column: Körfakta, Roles, Tours, Events -->
         <div class="space-y-6 lg:col-span-7">
             <section class="lkss-card p-5">
-                <h2 class="text-base font-semibold">Körfakta</h2>
-                <dl class="mt-3 divide-y divide-[#e2dccd] text-sm dark:divide-[#2a3344]">
-                    <div class="flex justify-between gap-4 py-2">
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[19px] text-[#b88c2e] dark:text-[#e3bf66]">music_note</span>
+                    Körfakta
+                </h2>
+                <dl class="mt-3 divide-y divide-[#e3dccb]/80 text-sm dark:divide-[#2a3447]">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Starttermin</dt>
-                        <dd class="text-right">{{ member.start_term|default:"—" }}</dd>
+                        <dd class="text-right font-medium">{{ member.start_term|default:"—" }}</dd>
                     </div>
-                    <div class="flex justify-between gap-4 py-2">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Pärmnummer</dt>
-                        <dd class="text-right">{{ member.binder_number|default:"—" }}</dd>
+                        <dd class="text-right font-medium">{{ member.binder_number|default:"—" }}</dd>
                     </div>
                     {% if member.member_date %}
-                    <div class="flex justify-between gap-4 py-2">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Invalsdatum</dt>
                         <dd class="text-right">{{ member.member_date|date:"Y-m-d" }}</dd>
                     </div>
                     {% endif %}
-                    <div class="flex justify-between gap-4 py-2">
+                    <div class="flex justify-between gap-4 py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Allergier / Specialkost</dt>
                         <dd class="text-right">{{ member.wont_eat|default:"—" }}</dd>
                     </div>
                     {% if member.notable_skills %}
-                    <div class="py-2">
+                    <div class="py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Särskilda färdigheter</dt>
                         <dd class="mt-1 whitespace-pre-line">{{ member.notable_skills }}</dd>
                     </div>
                     {% endif %}
                     {% if member.bio %}
-                    <div class="py-2">
+                    <div class="py-2.5">
                         <dt class="font-medium text-[#575e6a] dark:text-[#9aa3b2]">Övrig information</dt>
                         <dd class="mt-1 whitespace-pre-line">{{ member.bio }}</dd>
                     </div>
@@ -212,20 +244,23 @@
             </section>
 
             <section class="lkss-card p-5">
-                <h2 class="text-base font-semibold">Nuvarande poster & grupper</h2>
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[19px] text-[#b88c2e] dark:text-[#e3bf66]">workspace_premium</span>
+                    Nuvarande poster & grupper
+                </h2>
                 {% if active_roles or other_groups %}
                 <ul class="mt-3 space-y-2 text-sm">
                     {% for ra in active_roles %}
-                    <li class="flex items-center justify-between rounded-lg bg-[#f0ece1] px-3 py-2 dark:bg-[#1e2533]">
-                        <span class="font-medium">{{ ra.role.name }}</span>
+                    <li class="lkss-surface flex items-center justify-between px-3.5 py-2.5">
+                        <span class="font-semibold">{{ ra.role.name }}</span>
                         <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">
                             {% if ra.start_date %}sedan {{ ra.start_date|date:"Y-m-d" }}{% else %}Aktiv{% endif %}
                         </span>
                     </li>
                     {% endfor %}
                     {% for g in other_groups %}
-                    <li class="flex items-center justify-between rounded-lg bg-[#f0ece1] px-3 py-2 dark:bg-[#1e2533]">
-                        <span class="font-medium">{{ g.name }}</span>
+                    <li class="lkss-surface flex items-center justify-between px-3.5 py-2.5">
+                        <span class="font-semibold">{{ g.name }}</span>
                         <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">{{ g.get_kind_display }}</span>
                     </li>
                     {% endfor %}
@@ -236,12 +271,12 @@
 
                 {% if historical_roles %}
                 <details class="mt-4">
-                    <summary class="cursor-pointer text-xs font-medium text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white">
+                    <summary class="cursor-pointer text-xs font-semibold text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white">
                         Visa historiska poster ({{ historical_roles|length }})
                     </summary>
                     <ul class="mt-2 space-y-1.5 text-sm">
                         {% for ra in historical_roles %}
-                        <li class="flex items-center justify-between rounded-lg border border-[#e2dccd] px-3 py-1.5 text-[#575e6a] dark:border-[#2a3344] dark:text-[#9aa3b2]">
+                        <li class="flex items-center justify-between rounded-xl border border-[#e3dccb] px-3.5 py-2 text-[#575e6a] dark:border-[#2a3447] dark:text-[#9aa3b2]">
                             <span>{{ ra.role.name }}</span>
                             <span class="text-xs">
                                 {{ ra.start_date|date:"Y-m-d"|default:"?" }} – {{ ra.end_date|date:"Y-m-d" }}
@@ -255,15 +290,19 @@
 
             {% if tours %}
             <section class="lkss-card p-5">
-                <h2 class="text-base font-semibold">Resor & turnéer</h2>
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[19px] text-[#b88c2e] dark:text-[#e3bf66]">flight_takeoff</span>
+                    Resor & turnéer
+                </h2>
                 <div class="mt-3 flex flex-wrap gap-2">
                     {% for tour in tours %}
                         {% if tour.event %}
-                        <a href="{% url 'events:detail' tour.event.pk %}" class="rounded-full bg-[#e3f2eb] px-3 py-1 text-xs font-medium text-[#17593c] transition hover:opacity-85 dark:bg-[#153d2c] dark:text-[#8ad9b4]">
+                        <a href="{% url 'events:detail' tour.event.pk %}" class="lkss-ripple inline-flex items-center gap-1 rounded-full bg-[#dff1e8] px-3.5 py-1.5 text-xs font-semibold text-[#17593c] transition hover:opacity-85 dark:bg-[#153d2c] dark:text-[#8ad9b4]">
+                            <span class="material-symbols-rounded text-[14px]">flight_takeoff</span>
                             {{ tour.group.name }} →
                         </a>
                         {% else %}
-                        <span class="rounded-full bg-[#e3f2eb] px-3 py-1 text-xs font-medium text-[#17593c] dark:bg-[#153d2c] dark:text-[#8ad9b4]">
+                        <span class="inline-flex items-center gap-1 rounded-full bg-[#dff1e8] px-3.5 py-1.5 text-xs font-semibold text-[#17593c] dark:bg-[#153d2c] dark:text-[#8ad9b4]">
                             {{ tour.group.name }}
                         </span>
                         {% endif %}
@@ -274,42 +313,45 @@
 
             {% if upcoming_registrations or past_registrations or upcoming_slots or past_slots %}
             <section class="lkss-card p-5">
-                <h2 class="text-base font-semibold">Anmälda händelser</h2>
+                <h2 class="flex items-center gap-2 text-base font-semibold">
+                    <span class="material-symbols-rounded text-[19px] text-[#b88c2e] dark:text-[#e3bf66]">event_available</span>
+                    Anmälda händelser
+                </h2>
                 {% if upcoming_registrations or upcoming_slots %}
-                <h3 class="mt-3 text-xs font-semibold uppercase tracking-wider text-[#575e6a] dark:text-[#9aa3b2]">Kommande</h3>
-                <ul class="mt-1.5 divide-y divide-[#e2dccd] text-sm dark:divide-[#2a3344]">
+                <h3 class="mt-3 text-xs font-bold uppercase tracking-wider text-[#575e6a] dark:text-[#9aa3b2]">Kommande</h3>
+                <ul class="mt-1.5 divide-y divide-[#e3dccb]/80 text-sm dark:divide-[#2a3447]">
                     {% for slot in upcoming_slots %}
-                    <li class="flex items-center justify-between py-2">
+                    <li class="flex items-center justify-between py-2.5">
                         <span>
-                            <a href="{% url 'events:detail' slot.event.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ slot.event.title }}</a>
+                            <a href="{% url 'events:detail' slot.event.pk %}" class="font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ slot.event.title }}</a>
                             <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">({{ slot.event.start_at|date:"Y-m-d" }})</span>
                         </span>
-                        <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span class="rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                             {{ slot.get_voice_part_display }}
                         </span>
                     </li>
                     {% endfor %}
                     {% for reg in upcoming_registrations %}
-                    <li class="flex items-center justify-between py-2">
+                    <li class="flex items-center justify-between py-2.5">
                         <span>
                             {% if reg.reglist.event %}
-                            <a href="{% url 'events:detail' reg.reglist.event.pk %}" class="font-medium hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ reg.reglist.event.title }}</a>
+                            <a href="{% url 'events:detail' reg.reglist.event.pk %}" class="font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">{{ reg.reglist.event.title }}</a>
                             {% else %}
                             {{ reg.reglist.name }}
                             {% endif %}
                             <span class="text-xs text-[#575e6a] dark:text-[#9aa3b2]">({{ reg.reglist.event.start_at|date:"Y-m-d" }})</span>
                         </span>
-                        <span class="rounded bg-[#f0ece1] px-2 py-0.5 text-xs font-medium dark:bg-[#1e2533]">{{ reg.get_status_display }}</span>
+                        <span class="rounded-full bg-[#ede7d9] px-2.5 py-0.5 text-xs font-semibold dark:bg-[#1d2535]">{{ reg.get_status_display }}</span>
                     </li>
                     {% endfor %}
                 </ul>
                 {% endif %}
                 {% if past_registrations or past_slots %}
                 <details class="mt-3">
-                    <summary class="cursor-pointer text-xs font-medium text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white">
+                    <summary class="cursor-pointer text-xs font-semibold text-[#575e6a] hover:text-[#1c2128] dark:text-[#9aa3b2] dark:hover:text-white">
                         Tidigare händelser ({{ past_registrations|length|add:past_slots|length }})
                     </summary>
-                    <ul class="mt-2 divide-y divide-[#e2dccd] text-sm dark:divide-[#2a3344]">
+                    <ul class="mt-2 divide-y divide-[#e3dccb]/80 text-sm dark:divide-[#2a3447]">
                         {% for slot in past_slots %}
                         <li class="flex items-center justify-between py-1.5 text-[#575e6a] dark:text-[#9aa3b2]">
                             <span>{{ slot.event.title }} <span class="text-xs">({{ slot.event.start_at|date:"Y-m-d" }})</span></span>

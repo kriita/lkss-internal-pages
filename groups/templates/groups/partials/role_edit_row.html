@@ -1,9 +1,9 @@
-<div id="role-row-{{ item.role.pk }}" class="lkss-surface mx-3 my-2 space-y-3 p-4">
+<div id="role-row-{{ item.role.pk }}" class="lkss-surface lkss-fade-in mx-4 my-3 space-y-3 p-4">
     <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
             <span class="font-semibold">{{ item.role.name }}</span>
             {% if item.role.short_code %}
-            <span class="rounded bg-white/80 px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#0e1117] dark:text-[#9aa3b2]">
+            <span class="rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-xs text-[#575e6a] dark:bg-[#0e131d] dark:text-[#9aa3b2]">
                 {{ item.role.short_code }}
             </span>
             {% endif %}
@@ -13,8 +13,9 @@
             hx-get="{% url 'groups:role_edit' item.role.pk %}?cancel=1"
             hx-target="#role-row-{{ item.role.pk }}"
             hx-swap="outerHTML"
-            class="lkss-btn-secondary px-2.5 py-1 text-xs"
+            class="lkss-btn-secondary lkss-ripple px-3 py-1 text-xs"
         >
+            <span class="material-symbols-rounded text-[15px]">check</span>
             Klar
         </button>
     </div>
@@ -28,12 +29,12 @@
             hx-post="{% url 'groups:assignment_end' ra.pk %}"
             hx-target="#role-row-{{ item.role.pk }}"
             hx-swap="outerHTML"
-            class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium shadow-xs dark:bg-[#0e1117]"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white py-1 pr-2 pl-3 text-xs font-semibold shadow-xs dark:bg-[#0e131d]"
         >
             {% csrf_token %}
             <span>{{ ra.member.full_name }}</span>
-            <button type="submit" class="cursor-pointer font-semibold text-red-600 hover:text-red-700 dark:text-red-400" title="Avsluta mandat">
-                ✕
+            <button type="submit" class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50" title="Avsluta mandat">
+                <span class="material-symbols-rounded text-[14px]">close</span>
             </button>
         </form>
         {% endfor %}
@@ -55,7 +56,8 @@
             <option value="{{ m.pk }}">{{ m.full_name }}{% if m.voice_part %} ({{ m.voice_part }}){% endif %}</option>
             {% endfor %}
         </select>
-        <button type="submit" class="lkss-btn-primary px-3 py-2 text-xs">
+        <button type="submit" class="lkss-btn-primary lkss-ripple px-4 py-2 text-xs">
+            <span class="material-symbols-rounded text-[16px]">person_add</span>
             Tillsätt
         </button>
     </form>

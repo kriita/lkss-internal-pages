@@ -4,28 +4,43 @@
 
 {% block content %}
 <div class="space-y-6">
-    <!-- Compact welcome & shortcuts -->
-    <section class="lkss-card p-5">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <!-- Hero welcome banner -->
+    <section class="relative overflow-hidden rounded-2xl border border-[#d4aa48]/30 bg-gradient-to-br from-[#132238] via-[#1a2e4c] to-[#0e192b] p-6 text-white shadow-[0_10px_30px_-10px_rgba(11,22,38,0.55)]">
+        <div class="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-[#d4aa48]/15 blur-2xl"></div>
+        <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-semibold">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#f0cf7d]">
+                    {% if request.user.voice_part %}
+                    <span class="rounded-full bg-[#d4aa48]/15 px-2.5 py-0.5 ring-1 ring-[#d4aa48]/35">
+                        {{ request.user.get_voice_part_display }}
+                    </span>
+                    {% endif %}
+                    <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-slate-200">
+                        {{ request.user.get_membership_status_display }}
+                    </span>
+                </div>
+                <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                     Välkommen, {{ request.user.full_name|default:request.user.email }}!
                 </h1>
-                <p class="mt-0.5 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+                <p class="mt-1 text-sm text-slate-300">
                     Linköpings Studentsångares interna medlemsportal.
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
-                <a href="{% url 'events:list' %}" class="lkss-btn-primary">
+                <a href="{% url 'events:list' %}" class="lkss-btn-gold lkss-ripple">
+                    <span class="material-symbols-rounded">calendar_month</span>
                     Kalendarium
                 </a>
-                <a href="{% url 'members:directory' %}" class="lkss-btn-secondary">
+                <a href="{% url 'members:directory' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full bg-white/12 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 active:scale-[0.97]">
+                    <span class="material-symbols-rounded">groups</span>
                     Matrikel
                 </a>
-                <a href="{% url 'groups:positions' %}" class="lkss-btn-secondary">
+                <a href="{% url 'groups:positions' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full bg-white/12 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 active:scale-[0.97]">
+                    <span class="material-symbols-rounded">badge</span>
                     Poster
                 </a>
-                <a href="{% url 'members:my_profile' %}" class="lkss-btn-secondary">
+                <a href="{% url 'members:my_profile' %}" class="lkss-ripple inline-flex items-center gap-1.5 rounded-full bg-white/12 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20 active:scale-[0.97]">
+                    <span class="material-symbols-rounded">person</span>
                     Min profil
                 </a>
             </div>
@@ -33,34 +48,42 @@
     </section>
 
     <!-- Highest priority: Unanswered signups (with overflow support for Nolle-P) -->
-    <section class="lkss-card border-l-4 border-l-[#b88c2e] p-5 dark:border-l-[#e3bf66]">
+    <section class="lkss-card border-l-4 border-l-[#b88c2e] p-5 sm:p-6 dark:border-l-[#e3bf66]">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
-                <h2 class="text-lg font-semibold">Obesvarade anmälningar</h2>
-                {% if pending_total %}
-                <span class="rounded-full bg-[#f7eed7] px-2.5 py-0.5 text-xs font-semibold text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
-                    {{ pending_total }} att svara på
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#f8edd1] text-[#8a6111] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                    <span class="material-symbols-rounded lkss-icon-filled">notifications_active</span>
                 </span>
-                {% endif %}
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-lg font-semibold">Obesvarade anmälningar</h2>
+                        {% if pending_total %}
+                        <span class="rounded-full bg-[#f8edd1] px-2.5 py-0.5 text-xs font-semibold text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                            {{ pending_total }} att svara på
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-            <a href="{% url 'events:list' %}?obesvarade=1" class="text-xs font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
-                Visa i Kalendarium →
+            <a href="{% url 'events:list' %}?obesvarade=1" class="lkss-btn-tonal lkss-ripple px-3 py-1.5 text-xs">
+                Visa i Kalendarium
+                <span class="material-symbols-rounded text-[16px]">arrow_forward</span>
             </a>
         </div>
 
         {% if pending_primary %}
-        <div class="mt-3 divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
+        <div class="mt-4 divide-y divide-[#e3dccb]/80 dark:divide-[#2a3447]">
             {% for item in pending_primary %}
                 {% include "events/partials/home_pending_row.html" with item=item %}
             {% endfor %}
         </div>
 
         {% if pending_overflow %}
-        <details class="mt-3 border-t border-[#e2dccd] pt-3 dark:border-[#2a3344]">
+        <details class="mt-3 rounded-xl border border-[#e3dccb] bg-[#f4f0e6]/60 px-4 py-2.5 dark:border-[#2a3447] dark:bg-[#1d2535]/60">
             <summary class="cursor-pointer text-xs font-semibold text-[#132238] hover:underline dark:text-[#e3bf66]">
                 Visa alla {{ pending_total }} obesvarade ({{ pending_overflow|length }} till)
             </summary>
-            <div class="mt-2 max-h-96 divide-y divide-[#e2dccd] overflow-y-auto pr-1 dark:divide-[#2a3344]">
+            <div class="mt-2 max-h-96 divide-y divide-[#e3dccb]/80 overflow-y-auto pr-1 dark:divide-[#2a3447]">
                 {% for item in pending_overflow %}
                     {% include "events/partials/home_pending_row.html" with item=item %}
                 {% endfor %}
@@ -68,29 +91,31 @@
         </details>
         {% endif %}
         {% else %}
-        <p class="mt-2 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+        <p class="mt-3 flex items-center gap-2 text-sm text-[#575e6a] dark:text-[#9aa3b2]">
+            <span class="material-symbols-rounded text-emerald-600 dark:text-emerald-400">task_alt</span>
             Du har inga obesvarade kallelser just nu. Snyggt jobbat!
         </p>
         {% endif %}
 
         {% if open_slot_items %}
-        <div class="mt-4 border-t border-[#e2dccd] pt-4 dark:border-[#2a3344]">
-            <div class="flex items-center justify-between gap-2">
+        <div class="mt-5 border-t border-[#e3dccb] pt-4 dark:border-[#2a3447]">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-rounded text-[18px] text-[#b88c2e] dark:text-[#e3bf66]">music_note</span>
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-[#575e6a] dark:text-[#9aa3b2]">
                     Lediga stämplatser ({{ request.user.voice_part }}) i sjungningar ({{ open_slot_total }})
                 </h3>
             </div>
-            <div class="mt-2 divide-y divide-[#e2dccd] dark:divide-[#2a3344]">
+            <div class="mt-2 divide-y divide-[#e3dccb]/80 dark:divide-[#2a3447]">
                 {% for sitem in open_slot_items %}
                     {% include "events/partials/home_slot_row.html" with sitem=sitem %}
                 {% endfor %}
             </div>
             {% if open_slot_overflow %}
-            <details class="mt-2 pt-2">
-                <summary class="cursor-pointer text-xs font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
+            <details class="mt-2 rounded-xl border border-[#e3dccb] bg-[#f4f0e6]/60 px-4 py-2 dark:border-[#2a3447] dark:bg-[#1d2535]/60">
+                <summary class="cursor-pointer text-xs font-semibold text-[#132238] hover:underline dark:text-[#e3bf66]">
                     Visa {{ open_slot_overflow|length }} sjungningar till
                 </summary>
-                <div class="mt-2 max-h-72 divide-y divide-[#e2dccd] overflow-y-auto pr-1 dark:divide-[#2a3344]">
+                <div class="mt-2 max-h-72 divide-y divide-[#e3dccb]/80 overflow-y-auto pr-1 dark:divide-[#2a3447]">
                     {% for sitem in open_slot_overflow %}
                         {% include "events/partials/home_slot_row.html" with sitem=sitem %}
                     {% endfor %}
@@ -103,42 +128,47 @@
 
     <div class="grid gap-6 lg:grid-cols-12">
         <!-- Upcoming events -->
-        <section class="lkss-card p-5 lg:col-span-6">
+        <section class="lkss-card p-5 sm:p-6 lg:col-span-6">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">Kommande händelser</h2>
-                <a href="{% url 'events:list' %}" class="text-xs font-medium text-[#132238] hover:underline dark:text-[#e3bf66]">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-rounded text-[#132238] dark:text-[#e3bf66]">event</span>
+                    <h2 class="text-lg font-semibold">Kommande händelser</h2>
+                </div>
+                <a href="{% url 'events:list' %}" class="text-xs font-semibold text-[#132238] hover:underline dark:text-[#e3bf66]">
                     Hela kalendariet →
                 </a>
             </div>
             {% if upcoming_rows %}
-            <ul class="mt-3 space-y-2.5 text-sm">
+            <ul class="mt-4 space-y-2.5 text-sm">
                 {% for row in upcoming_rows %}
-                <li class="rounded-lg border border-[#e2dccd] p-3 transition hover:border-[#b88c2e] dark:border-[#2a3344] dark:hover:border-[#e3bf66] {% if row.is_expected %}border-l-4 border-l-[#b88c2e] bg-[#f7f3e8]/60 dark:border-l-[#e3bf66] dark:bg-[#1e2533]/60{% endif %}">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="rounded px-2 py-0.5 text-xs font-medium lkss-badge-{{ row.event.event_type.slug }}">
-                                    {{ row.event.event_type.name }}
-                                </span>
-                                {% if row.is_expected %}
-                                <span class="rounded bg-[#132238]/10 px-1.5 py-0.5 text-[11px] font-medium text-[#132238] dark:bg-[#e3bf66]/15 dark:text-[#e3bf66]">
-                                    Förväntad
-                                </span>
-                                {% endif %}
-                            </div>
-                            <a href="{% url 'events:detail' row.event.pk %}" class="mt-1 block font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
-                                {{ row.event.title }}
-                            </a>
-                            <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
-                                {{ row.event.start_at|date:"Y-m-d H:i" }}{% if row.event.location %} · {{ row.event.location }}{% endif %}
-                            </p>
-                        </div>
-                        {% if row.status_label %}
-                        <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium {% if row.status_code == 'yes' or row.status_code == 'slot' %}bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300{% elif row.status_code == 'no' %}bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300{% elif row.status_code == 'maybe' %}bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300{% else %}bg-[#ece9e0] text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]{% endif %}">
-                            {{ row.status_label }}
-                        </span>
-                        {% endif %}
+                <li class="lkss-card-interactive flex items-center gap-3 p-3 {% if row.is_expected %}border-l-4 border-l-[#b88c2e] bg-[#f8f3e6]/60 dark:border-l-[#e3bf66] dark:bg-[#1d2535]/70{% endif %}">
+                    <div class="lkss-date-tile">
+                        <span class="text-[10px] font-bold uppercase text-[#b88c2e] dark:text-[#e3bf66]">{{ row.event.start_at|date:"M" }}</span>
+                        <span class="text-base font-bold">{{ row.event.start_at|date:"j" }}</span>
                     </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="lkss-badge-{{ row.event.event_type.slug }}">
+                                {{ row.event.event_type.name }}
+                            </span>
+                            {% if row.is_expected %}
+                            <span class="rounded-full bg-[#132238]/10 px-2 py-0.5 text-[11px] font-semibold text-[#132238] dark:bg-[#e3bf66]/15 dark:text-[#e3bf66]">
+                                Förväntad
+                            </span>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'events:detail' row.event.pk %}" class="mt-1 block truncate font-semibold hover:text-[#b88c2e] dark:hover:text-[#e3bf66]">
+                            {{ row.event.title }}
+                        </a>
+                        <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                            {{ row.event.start_at|date:"H:i" }}{% if row.event.location %} · {{ row.event.location }}{% endif %}
+                        </p>
+                    </div>
+                    {% if row.status_label %}
+                    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold {% if row.status_code == 'yes' or row.status_code == 'slot' %}bg-emerald-100/80 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300{% elif row.status_code == 'no' %}bg-red-100/80 text-red-700 dark:bg-red-950/70 dark:text-red-300{% elif row.status_code == 'maybe' %}bg-amber-100/80 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300{% else %}bg-[#ece7dc] text-[#4c4a43] dark:bg-[#272f3d] dark:text-[#c7ccd6]{% endif %}">
+                        {{ row.status_label }}
+                    </span>
+                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>
@@ -148,49 +178,61 @@
         </section>
 
         <!-- Anslagstavla -->
-        <section class="lkss-card p-5 lg:col-span-6">
+        <section class="lkss-card p-5 sm:p-6 lg:col-span-6">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">Anslagstavla</h2>
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-rounded text-[#132238] dark:text-[#e3bf66]">campaign</span>
+                    <h2 class="text-lg font-semibold">Anslagstavla</h2>
+                </div>
                 {% if can_manage_announcements %}
-                <a href="{% url 'events:announcement_create' %}" class="lkss-btn-secondary px-3 py-1 text-xs">
-                    + Nytt anslag
+                <a href="{% url 'events:announcement_create' %}" class="lkss-btn-tonal lkss-ripple px-3 py-1.5 text-xs">
+                    <span class="material-symbols-rounded text-[16px]">add</span>
+                    Nytt anslag
                 </a>
                 {% endif %}
             </div>
 
             {% if announcements %}
-            <div class="mt-3 space-y-3">
+            <div class="mt-4 space-y-3">
                 {% for post in announcements %}
-                <article class="rounded-lg border border-[#e2dccd] p-4 dark:border-[#2a3344] {% if post.is_pinned %}border-l-4 border-l-[#b88c2e] bg-[#f7f3e8]/50 dark:border-l-[#e3bf66] dark:bg-[#1e2533]/50{% endif %}">
+                <article class="rounded-xl border border-[#e3dccb] p-4 transition hover:border-[#b88c2e]/50 dark:border-[#2a3447] {% if post.is_pinned %}border-l-4 border-l-[#b88c2e] bg-[#f8f3e6]/55 dark:border-l-[#e3bf66] dark:bg-[#1d2535]/60{% else %}bg-[#fdfcf9] dark:bg-[#1a2130]/50{% endif %}">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                {% if post.is_pinned %}
-                                <span class="rounded bg-[#f7eed7] px-2 py-0.5 text-[11px] font-semibold text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
-                                    Fäst
-                                </span>
-                                {% endif %}
-                                <h3 class="font-semibold">{{ post.title }}</h3>
+                        <div class="flex items-start gap-2.5">
+                            {% if post.author %}
+                            <span class="lkss-avatar mt-0.5">
+                                {{ post.author.first_name|slice:":1" }}{{ post.author.last_name|slice:":1" }}
+                            </span>
+                            {% endif %}
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    {% if post.is_pinned %}
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#f8edd1] px-2 py-0.5 text-[11px] font-semibold text-[#7c5812] dark:bg-[#493714] dark:text-[#f0cf7d]">
+                                        <span class="material-symbols-rounded lkss-icon-filled text-[13px]">push_pin</span>
+                                        Fäst
+                                    </span>
+                                    {% endif %}
+                                    <h3 class="font-semibold">{{ post.title }}</h3>
+                                </div>
+                                <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
+                                    {{ post.created_at|date:"Y-m-d H:i" }}{% if post.author %} · {{ post.author.full_name }}{% endif %}
+                                </p>
                             </div>
-                            <p class="mt-0.5 text-xs text-[#575e6a] dark:text-[#9aa3b2]">
-                                {{ post.created_at|date:"Y-m-d H:i" }}{% if post.author %} · {{ post.author.full_name }}{% endif %}
-                            </p>
                         </div>
                         {% if can_manage_announcements %}
-                        <div class="flex shrink-0 items-center gap-1">
-                            <a href="{% url 'events:announcement_edit' post.pk %}" title="Redigera anslag" aria-label="Redigera anslag" class="lkss-btn-icon">
-                                ✎
+                        <div class="flex shrink-0 items-center gap-0.5">
+                            <a href="{% url 'events:announcement_edit' post.pk %}" title="Redigera anslag" aria-label="Redigera anslag" class="lkss-btn-icon lkss-ripple">
+                                <span class="material-symbols-rounded text-[18px]">edit</span>
                             </a>
                             <form method="post" action="{% url 'events:announcement_delete' post.pk %}" onsubmit="return confirm('Vill du ta bort anslaget?');">
                                 {% csrf_token %}
-                                <button type="submit" title="Ta bort anslag" aria-label="Ta bort anslag" class="lkss-btn-icon text-red-600 hover:text-red-700 dark:text-red-400">
-                                    ✕
+                                <button type="submit" title="Ta bort anslag" aria-label="Ta bort anslag" class="lkss-btn-icon lkss-ripple text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40">
+                                    <span class="material-symbols-rounded text-[18px]">delete</span>
                                 </button>
                             </form>
                         </div>
                         {% endif %}
                     </div>
-                    <div class="mt-2 whitespace-pre-line text-sm text-[#1c2128] dark:text-[#ece8df]">
+                    <div class="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-[#1c2128] dark:text-[#ece8df]">
                         {{ post.body }}
                     </div>
                 </article>
