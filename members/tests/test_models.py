@@ -70,8 +70,10 @@ def test_calendar_token_and_swish_url():
 @pytest.mark.django_db
 def test_login_wall_and_public_routes(client):
     home_res = client.get(reverse("home"))
-    assert home_res.status_code == 302
-    assert reverse("account_login") in home_res.url
+    assert home_res.status_code == 200
+
+    api_home_res = client.get("/api/home/")
+    assert api_home_res.status_code == 401
 
     assert client.get(reverse("account_login")).status_code == 200
     assert client.get(reverse("admin:login")).status_code == 200

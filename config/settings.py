@@ -29,13 +29,12 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "axes",
-    "django_htmx",
-    "django_tailwind_cli",
     "anymail",
     # Domain apps
     "members",
     "groups",
     "events",
+    "gallery",
     "migration",
 ]
 
@@ -46,11 +45,10 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "config.middleware.ApiAwareLoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
-    "django_htmx.middleware.HtmxMiddleware",
     "axes.middleware.AxesMiddleware",
 ]
 
@@ -127,6 +125,13 @@ AXES_COOLOFF_TIME = 0.5
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
 
+# Same-origin session & CSRF cookies for the React SPA
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
 # Locale & timezone
 LANGUAGE_CODE = "sv"
 TIME_ZONE = "Europe/Stockholm"
@@ -140,9 +145,6 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
-
-TAILWIND_CLI_SRC_CSS = BASE_DIR / "assets" / "css" / "input.css"
-TAILWIND_CLI_DIST_CSS = "css/output.css"
 
 _aws_bucket = os.environ.get("AWS_STORAGE_BUCKET_NAME", "").strip()
 if _aws_bucket:

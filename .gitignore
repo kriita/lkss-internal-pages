@@ -24,11 +24,11 @@ db.sqlite3
 *.sql.gz
 *.dump
 
-# Django static/media build outputs
+# Django static/media & SPA build outputs
 media/
 staticfiles/
-static/css/output.css
-.django_tailwind_cli/
+static/spa/
+frontend/node_modules/
 
 # Editors & OS
 .DS_Store

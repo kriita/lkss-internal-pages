@@ -97,54 +97,68 @@ def test_member_inline_create_admin_edit_and_csv_exports(client):
 
     GroupMembership.objects.create(group=adm_group, member=matrikel_adm)
 
+    import json
+
     # Regular member gets 403
     client.force_login(regular)
-    assert client.get(reverse("members:create")).status_code == 403
-    assert client.get(reverse("members:admin_edit", args=[regular.pk])).status_code == 403
-    assert client.get(reverse("members:export_csv")).status_code == 403
-    assert client.get(reverse("members:export_google_groups")).status_code == 403
+    assert client.get(reverse("export_members_csv")).status_code == 403
+    assert client.get(reverse("export_google_groups_csv")).status_code == 403
+    assert (
+        client.post(
+            "/api/members/",
+            data=json.dumps({"first_name": "Kalle", "last_name": "Körsångare"}),
+            content_type="application/json",
+        ).status_code
+        == 403
+    )
 
     # Matrikeladministratör can create and edit members + download CSVs
     client.force_login(matrikel_adm)
     create_res = client.post(
-        reverse("members:create"),
-        {
-            "first_name": "Kalle",
-            "last_name": "Körsångare",
-            "email": "kalle.ny@lkss.test",
-            "voice_part": VoicePart.B1,
-            "membership_status": "active",
-            "musicum_card_type": "none",
-            "is_active": "on",
-        },
+        "/api/members/",
+        data=json.dumps(
+            {
+                "first_name": "Kalle",
+                "last_name": "Körsångare",
+                "email": "kalle.ny@lkss.test",
+                "voice_part": VoicePart.B1,
+                "membership_status": "active",
+                "musicum_card_type": "none",
+                "is_active": True,
+            }
+        ),
+        content_type="application/json",
     )
-    assert create_res.status_code == 302
+    assert create_res.status_code == 200
     created = Member.objects.get(email="kalle.ny@lkss.test")
     assert created.voice_part == VoicePart.B1
 
-    edit_res = client.post(
-        reverse("members:admin_edit", args=[created.pk]),
-        {
-            "first_name": "Kalle",
-            "last_name": "Körsångare",
-            "email": "kalle.ny@lkss.test",
-            "voice_part": VoicePart.B2,
-            "membership_status": "on_leave",
-            "musicum_card_type": "choir_issued",
-            "musicum_card_number": "K-77",
-            "is_active": "on",
-        },
+    edit_res = client.patch(
+        f"/api/members/{created.pk}",
+        data=json.dumps(
+            {
+                "first_name": "Kalle",
+                "last_name": "Körsångare",
+                "email": "kalle.ny@lkss.test",
+                "voice_part": VoicePart.B2,
+                "membership_status": "on_leave",
+                "musicum_card_type": "choir_issued",
+                "musicum_card_number": "K-77",
+                "is_active": True,
+            }
+        ),
+        content_type="application/json",
     )
-    assert edit_res.status_code == 302
+    assert edit_res.status_code == 200
     created.refresh_from_db()
     assert created.voice_part == VoicePart.B2
     assert created.musicum_card_number == "K-77"
 
-    csv_res = client.get(reverse("members:export_csv"))
+    csv_res = client.get(reverse("export_members_csv"))
     assert csv_res.status_code == 200
     assert "Kalle" in csv_res.content.decode("utf-8")
 
-    gg_res = client.get(reverse("members:export_google_groups"))
+    gg_res = client.get(reverse("export_google_groups_csv"))
     assert gg_res.status_code == 200
     assert gg_res["Content-Type"].startswith("text/csv")
 
@@ -167,6 +181,8 @@ def test_profile_tour_links_to_resa_event(client):
     )
 
     client.force_login(member)
-    html = client.get(reverse("members:profile", args=[member.pk])).content.decode("utf-8")
-    assert "Uppsalaturné 2027" in html
-    assert reverse("events:detail", args=[resa_event.pk]) in html
+    data = client.get(f"/api/members/{member.pk}").json()
+    assert any(
+        t["group_name"] == "Uppsalaturné 2027" and t["event_id"] == resa_event.pk
+        for t in data["tours"]
+    )
