@@ -36,6 +36,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -112,7 +113,8 @@ export const DirectoryPage: React.FC = () => {
                   sx={{ p: 1.5, textAlign: "center", height: "100%" }}
                 >
                   <Avatar
-                    src={m.photo_url ?? undefined}
+                    src={m.photo_url || undefined}
+                    alt=""
                     sx={{ width: 76, height: 76, mx: "auto", mb: 1, fontSize: 22 }}
                   >
                     {m.first_name[0]}
@@ -133,8 +135,9 @@ export const DirectoryPage: React.FC = () => {
     }
 
     return (
-      <Table size="small">
-        <TableHead>
+      <TableContainer sx={{ overflowX: "auto" }}>
+        <Table size="small">
+          <TableHead>
           <TableRow>
             <TableCell>Namn</TableCell>
             <TableCell>Stämma</TableCell>
@@ -147,8 +150,8 @@ export const DirectoryPage: React.FC = () => {
           {members.map((m) => (
             <TableRow key={m.id} hover>
               <TableCell>
-                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.5}>
-                  <Avatar src={m.photo_url ?? undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
+                <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1.5}>
+                  <Avatar src={m.photo_url || undefined} alt="" sx={{ width: 30, height: 30, fontSize: 12 }}>
                     {m.first_name[0]}
                     {m.last_name[0]}
                   </Avatar>
@@ -186,6 +189,7 @@ export const DirectoryPage: React.FC = () => {
           ))}
         </TableBody>
       </Table>
+      </TableContainer>
     );
   };
 
@@ -309,9 +313,13 @@ export const DirectoryPage: React.FC = () => {
       ) : (
         <Stack spacing={1.5}>
           {data.sections.map((section) => (
-            <Accordion key={section.title} defaultExpanded={section.default_open}>
+            <Accordion
+              key={section.title}
+              defaultExpanded={section.default_open}
+              slotProps={{ transition: { unmountOnExit: true } }}
+            >
               <AccordionSummary expandIcon={<ExpandMore />}>
-                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.5}>
+                <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1.5}>
                   <Typography sx={{ fontWeight: 600 }}>{section.title}</Typography>
                   <Chip size="small" label={section.count} />
                   {section.email_address && (

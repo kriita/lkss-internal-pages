@@ -142,7 +142,7 @@ export const PositionsPage: React.FC = () => {
                 color="success"
                 variant="outlined"
                 avatar={
-                  <Avatar src={ra.member.photo_url ?? undefined}>
+                  <Avatar src={ra.member.photo_url || undefined} alt="">
                     {ra.member.first_name[0]}
                   </Avatar>
                 }

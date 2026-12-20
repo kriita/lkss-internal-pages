@@ -282,6 +282,7 @@ export const AppShell: React.FC = () => {
               startIcon={
                 <Avatar
                   src={user?.photo_url || undefined}
+                  alt=""
                   sx={{
                     width: 28,
                     height: 28,
@@ -351,7 +352,6 @@ export const AppShell: React.FC = () => {
           variant="temporary"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          slotProps={{ root: { keepMounted: true } }}
           sx={{
             display: { xs: "block", md: "none" },
             "& .MuiDrawer-paper": { width: DRAWER_WIDTH, boxSizing: "border-box" },
@@ -375,8 +375,10 @@ export const AppShell: React.FC = () => {
         component="main"
         sx={{
           flexGrow: 1,
+          minWidth: 0,
+          overflowX: "hidden",
           p: { xs: 2, sm: 3 },
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: { xs: "100%", md: `calc(100% - ${DRAWER_WIDTH}px)` },
           mt: 8,
         }}
       >

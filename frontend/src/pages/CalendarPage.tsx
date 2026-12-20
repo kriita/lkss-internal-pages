@@ -413,9 +413,13 @@ export const CalendarPage: React.FC = () => {
       {viewMode === "manad" && monthGrid ? (
         <Card>
           <CardContent>
-            <Stack direction="row" sx={{ mb: 2, alignItems: "center", justifyContent: "space-between" }}>
+            <Stack
+              useFlexGap
+              direction="row"
+              sx={{ mb: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}
+            >
               <Typography variant="h5">{monthGrid.title}</Typography>
-              <Stack direction="row" spacing={1}>
+              <Stack useFlexGap direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
                 <Button
                   size="small"
                   variant="outlined"
@@ -442,27 +446,29 @@ export const CalendarPage: React.FC = () => {
               </Stack>
             </Stack>
 
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-                gap: "1px",
-                bgcolor: "divider",
-                border: 1,
-                borderColor: "divider",
-                borderRadius: 2,
-                overflow: "hidden",
-              }}
-            >
-              {SV_WEEKDAYS.map((wd) => (
-                <Box key={wd} sx={{ bgcolor: "action.hover", p: 1, textAlign: "center" }}>
-                  <Typography sx={{ fontWeight: 700 }} variant="caption">
-                    {wd}
-                  </Typography>
-                </Box>
-              ))}
-              {monthGrid.cells.map((cell, idx) => (
-                <Box
+            <Box sx={{ overflowX: "auto" }}>
+              <Box
+                sx={{
+                  minWidth: 560,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+                  gap: "1px",
+                  bgcolor: "divider",
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: 2,
+                  overflow: "hidden",
+                }}
+              >
+                {SV_WEEKDAYS.map((wd) => (
+                  <Box key={wd} sx={{ bgcolor: "action.hover", p: 1, textAlign: "center" }}>
+                    <Typography sx={{ fontWeight: 700 }} variant="caption">
+                      {wd}
+                    </Typography>
+                  </Box>
+                ))}
+                {monthGrid.cells.map((cell, idx) => (
+                  <Box
                   key={idx}
                   sx={{
                     minHeight: 105,
@@ -490,6 +496,7 @@ export const CalendarPage: React.FC = () => {
                   </Stack>
                 </Box>
               ))}
+            </Box>
             </Box>
           </CardContent>
         </Card>

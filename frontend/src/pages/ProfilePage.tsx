@@ -78,6 +78,8 @@ export const ProfilePage: React.FC = () => {
     membership_status: "active",
     start_term: "",
     binder_number: "",
+    member_date: "",
+    deceased_date: "",
     musicum_card_type: "none",
     musicum_card_number: "",
     receives_fracktuellt: true,
@@ -118,6 +120,8 @@ export const ProfilePage: React.FC = () => {
         body: JSON.stringify({
           ...adminForm,
           email: adminForm.email.trim() || null,
+          member_date: adminForm.member_date || null,
+          deceased_date: adminForm.deceased_date || null,
         }),
       }),
     onSuccess: async () => {
@@ -218,6 +222,8 @@ export const ProfilePage: React.FC = () => {
                   membership_status: member.membership_status,
                   start_term: member.start_term,
                   binder_number: member.binder_number,
+                  member_date: member.member_date ?? "",
+                  deceased_date: member.deceased_date ?? "",
                   musicum_card_type: member.private?.musicum_card_type ?? "none",
                   musicum_card_number: member.private?.musicum_card_number ?? "",
                   receives_fracktuellt: member.private?.receives_fracktuellt ?? true,
@@ -242,7 +248,8 @@ export const ProfilePage: React.FC = () => {
             sx={{ mt: -6, alignItems: { xs: "flex-start", sm: "flex-end" } }}
           >
             <Avatar
-              src={member.photo_url ?? undefined}
+              src={member.photo_url || undefined}
+              alt={member.full_name}
               sx={{
                 width: 112,
                 height: 112,

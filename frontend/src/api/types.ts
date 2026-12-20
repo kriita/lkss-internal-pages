@@ -172,6 +172,7 @@ export interface ReglistDetail {
   comment_label: string;
   deadline_passed: boolean;
   can_rsvp: boolean;
+  can_manage: boolean;
   target_group_ids: number[];
   my_registration: RegistrationRow | null;
   voice_rows: VoiceSummaryRow[];

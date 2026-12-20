@@ -4,6 +4,7 @@ import {
   ArrowBack,
   CheckCircle,
   Delete,
+  Download,
   FlightTakeoff,
   LocationOn,
   MusicNote,
@@ -30,6 +31,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -400,19 +402,32 @@ export const EventDetailPage: React.FC = () => {
                     </Typography>
                   )}
                 </Box>
-                {rl.my_registration && rl.my_registration.status !== "pending" && (
-                  <Chip
-                    icon={<CheckCircle />}
-                    label={`Ditt svar: ${rl.my_registration.status_display}`}
-                    color={
-                      rl.my_registration.status === "yes"
-                        ? "success"
-                        : rl.my_registration.status === "no"
-                          ? "error"
-                          : "warning"
-                    }
-                  />
-                )}
+                <Stack useFlexGap direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                  {rl.can_manage && (
+                    <Button
+                      component="a"
+                      href={`/kalender/reglist/${rl.id}/export/csv/`}
+                      size="small"
+                      variant="outlined"
+                      startIcon={<Download />}
+                    >
+                      Exportera CSV
+                    </Button>
+                  )}
+                  {rl.my_registration && rl.my_registration.status !== "pending" && (
+                    <Chip
+                      icon={<CheckCircle />}
+                      label={`Ditt svar: ${rl.my_registration.status_display}`}
+                      color={
+                        rl.my_registration.status === "yes"
+                          ? "success"
+                          : rl.my_registration.status === "no"
+                            ? "error"
+                            : "warning"
+                      }
+                    />
+                  )}
+                </Stack>
               </Stack>
 
               {rl.can_rsvp ? (
@@ -466,8 +481,9 @@ export const EventDetailPage: React.FC = () => {
                 </Alert>
               )}
 
-              <Table size="small" sx={{ mt: 3 }}>
-                <TableHead>
+              <TableContainer sx={{ mt: 3, overflowX: "auto" }}>
+                <Table size="small">
+                  <TableHead>
                   <TableRow>
                     <TableCell>Stämma</TableCell>
                     <TableCell align="right">Anmäld</TableCell>
@@ -505,6 +521,7 @@ export const EventDetailPage: React.FC = () => {
                   </TableRow>
                 </TableBody>
               </Table>
+              </TableContainer>
 
               <Divider sx={{ my: 2.5 }} />
 

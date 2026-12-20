@@ -434,7 +434,8 @@ export const HomePage: React.FC = () => {
                       <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.25}>
                         {post.author && (
                           <Avatar
-                            src={post.author.photo_url ?? undefined}
+                            src={post.author.photo_url || undefined}
+                            alt=""
                             sx={{ width: 32, height: 32, fontSize: 12 }}
                           >
                             {post.author.first_name[0]}
