@@ -47,6 +47,7 @@ New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare
 - **Write focused, non-bloaty tests along the way:** backend `pytest` (`pytest-django` + `factory_boy`) and frontend `vitest` (`@testing-library/react`). Every bug fix starts with a failing test; every feature includes model/API/permission/GDPR/UI tests.
 - Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run python manage.py check`, `uv run python manage.py makemigrations --check --dry-run`, `uv run pytest`, and in `frontend/`: `pnpm run typecheck`, `pnpm run test`, `pnpm run build` before considering any slice done.
 - Document architectural decisions in `docs/decisions.md` and keep `docs/handoff.md` updated for the next *Webbmästare*.
+- **Context hygiene & `/compact`:** Agents cannot invoke `/compact` themselves (it is a user-only command). When a session grows long or right after finishing a major milestone, proactively remind the user to run `/compact` (or start a fresh conversation). Before recommending `/compact` or wrapping up a milestone, persist any important decisions, current status, and next steps into `docs/STATUS.md`, `TODO.md`, and/or `docs/decisions.md` so no context is lost.
 
 ## 5. Workspace Skills (`.agents/skills/`)
 - **[`.agents/skills/lkss-verify/SKILL.md`](.agents/skills/lkss-verify/SKILL.md)** — Backend + frontend verification suite, Vite 8 build, and local dev server workflows.

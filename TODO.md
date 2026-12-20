@@ -24,6 +24,11 @@ This file tracks features from `legacyweb` and v2 ideas that were intentionally 
 4. **Google Workspace automation & OAuth:**
    - Automated Google Groups Directory API sync (beyond CSV bulk export) and optional `@lkss.se` Google OAuth login.
 
+## Pre-v1 Production Cleanup
+
+1. **Remove VVP / Kjamiz references before v1 prod handoff:**
+   - Kept intentionally during development as design reference. Before handing the repo/app over to choir members for v1 production, scrub/rephrase leftover VVP & Kjamiz mentions in `README.md`, `TODO.md`, `BACKLOG.md`, `docs/`, and code comments (optionally keeping historical ADR context only in `docs/decisions.md` and deciding whether to keep the *"Vårsittning på VilleValla"* seed event in `migration/management/commands/seed_dev.py`).
+
 ## Deployment & Operations (See `docs/deployment-plan.md`)
 
 1. **Pre-release Staging (Proxmox LXC + WireGuard + NPM):**
