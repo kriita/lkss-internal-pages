@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import io
 import random
 from datetime import date, timedelta
 from typing import Any
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 from faker import Faker
+from PIL import Image, ImageDraw
 
 from events.models import (
     Announcement,
@@ -23,6 +26,7 @@ from events.models import (
     SignupMode,
 )
 from events.services import snapshot_reglist_invitees
+from gallery.models import Photo, PhotoAlbum
 from groups.models import (
     Group,
     GroupKind,
@@ -801,6 +805,8 @@ class Command(BaseCommand):
 
         if options["reset"]:
             self.stdout.write("Rensar befintlig utvecklingsdata...")
+            Photo.objects.all().delete()
+            PhotoAlbum.objects.all().delete()
             EventSlot.objects.all().delete()
             Announcement.objects.all().delete()
             Registration.objects.all().delete()
@@ -823,6 +829,7 @@ class Command(BaseCommand):
         groups = self._seed_groups(members_by_key)
         self._seed_role_assignments(members_by_key, roles)
         self._seed_events_and_reglists(members_by_key, groups, rng)
+        self._seed_gallery_and_portraits(members_by_key, groups)
 
         self.stdout.write(self.style.SUCCESS("Syntetisk utvecklingsdata skapad!"))
         self.stdout.write(f"  Inloggning (lösenord: {DEV_PASSWORD}):")
@@ -1545,3 +1552,120 @@ class Command(BaseCommand):
                         expected_member=m,
                         sort_order=10 + idx,
                     )
+
+    @staticmethod
+    def _make_synthetic_png(
+        width: int,
+        height: int,
+        bg_rgb: tuple[int, int, int],
+        accent_rgb: tuple[int, int, int],
+    ) -> bytes:
+        img = Image.new("RGB", (width, height), bg_rgb)
+        draw = ImageDraw.Draw(img)
+        draw.ellipse(
+            (width // 5, height // 6, width * 4 // 5, height * 5 // 6),
+            fill=accent_rgb,
+        )
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+
+    def _seed_gallery_and_portraits(
+        self,
+        members_by_key: dict[str, Any],
+        groups: dict[str, Group],
+    ) -> None:
+        # Seed synthetic portrait avatars for key accounts & first few active singers
+        portrait_palette = [
+            ((19, 34, 56), (184, 140, 46)),
+            ((29, 51, 84), (212, 170, 72)),
+            ((23, 89, 60), (138, 217, 180)),
+            ((124, 34, 60), (242, 168, 190)),
+        ]
+        portrait_targets: list[Member] = [
+            members_by_key["webbmaster"],
+            members_by_key["sangare"],
+            members_by_key["gamling"],
+            members_by_key["dirigent"],
+            *members_by_key["active_list"][:4],
+        ]
+        for idx, member in enumerate(portrait_targets):
+            if not member.photo:
+                bg, acc = portrait_palette[idx % len(portrait_palette)]
+                png_bytes = self._make_synthetic_png(240, 300, bg, acc)
+                member.photo.save(
+                    f"seed_portrait_{member.pk}.png",
+                    ContentFile(png_bytes),
+                    save=True,
+                )
+
+        # Seed 3 synthetic photo albums
+        uppsala_tour = Group.objects.filter(slug="uppsala-2027").first()
+        konsert_event = Event.objects.filter(title__icontains="Vårkonsert").first()
+        fest_event = Event.objects.filter(title__icontains="Vårsittning").first()
+
+        albums_spec = [
+            (
+                "Vårkonsert i Domkyrkan",
+                "Bilder från genrep och vårkonserten i Linköpings domkyrka.",
+                konsert_event,
+                None,
+                [
+                    ("Genrep i mittskeppet", (19, 34, 56), (212, 170, 72)),
+                    ("Stämuppvärmning före insläpp", (29, 51, 84), (227, 191, 102)),
+                    ("Konsertens finalackord", (14, 25, 43), (184, 140, 46)),
+                ],
+            ),
+            (
+                "Uppsalaturné 2027 — Förberedelser",
+                "Resebilder och sång på tåget mot Uppsala.",
+                None,
+                uppsala_tour,
+                [
+                    ("Avresa från Linköping C", (23, 89, 60), (138, 217, 180)),
+                    ("Sjungning på nationen", (19, 34, 56), (138, 217, 180)),
+                    ("Gemensam lunch i solen", (124, 88, 18), (240, 207, 125)),
+                ],
+            ),
+            (
+                "Vårsittning på VilleValla",
+                "Stämningsbilder från vårens stora körsittning.",
+                fest_event,
+                None,
+                [
+                    ("Förrätt och sånghäften", (124, 34, 60), (242, 168, 190)),
+                    ("Kvällens spex", (74, 26, 42), (227, 191, 102)),
+                    ("Eftersläpp i baren", (19, 34, 56), (242, 168, 190)),
+                ],
+            ),
+        ]
+
+        for title, descr, ev, tour, photos_spec in albums_spec:
+            album, created = PhotoAlbum.objects.get_or_create(
+                title=title,
+                defaults={
+                    "description": descr,
+                    "event": ev,
+                    "tour_group": tour,
+                    "created_by": members_by_key["webbmaster"],
+                },
+            )
+            if created:
+                first_photo: Photo | None = None
+                for p_idx, (caption, bg, acc) in enumerate(photos_spec):
+                    png_bytes = self._make_synthetic_png(800, 520, bg, acc)
+                    photo = Photo(
+                        album=album,
+                        caption=caption,
+                        uploaded_by=members_by_key["webbmaster"],
+                    )
+                    photo.image.save(
+                        f"seed_album_{album.pk}_{p_idx}.png",
+                        ContentFile(png_bytes),
+                        save=True,
+                    )
+                    if first_photo is None:
+                        first_photo = photo
+                if first_photo is not None:
+                    album.cover_photo = first_photo
+                    album.save(update_fields=["cover_photo"])
