@@ -13,13 +13,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid2 as Grid,
+  Grid,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { PhotoAlbumDetail, PhotoAlbumListItem } from "../api/types";
@@ -70,10 +70,9 @@ export const GalleryPage: React.FC = () => {
     <Stack spacing={3}>
       <Card>
         <CardContent>
-          <Stack
+          <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
+
             spacing={2}
           >
             <Box>
@@ -134,7 +133,7 @@ export const GalleryPage: React.FC = () => {
                       {album.description}
                     </Typography>
                   )}
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                  <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
                     <Chip size="small" label={`${album.photo_count} bilder`} />
                     {album.tour_group_name && (
                       <Chip size="small" color="secondary" label={album.tour_group_name} />

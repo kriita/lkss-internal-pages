@@ -23,7 +23,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { MemberBrief, PositionRole, PositionsOverview } from "../api/types";
@@ -89,14 +89,13 @@ export const PositionsPage: React.FC = () => {
     const isDescOpen = Boolean(expandedRoleIds[item.id]);
     return (
       <Box key={item.id} sx={{ px: 2.5, py: 2 }}>
-        <Stack
+        <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
           direction={{ xs: "column", sm: "row" }}
-          justifyContent="space-between"
-          alignItems={{ xs: "flex-start", sm: "center" }}
+
           spacing={1.5}
         >
           <Box>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+            <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
               <Typography variant="subtitle2">{item.name}</Typography>
               {item.short_code && (
                 <Chip size="small" label={item.short_code} sx={{ fontFamily: "monospace" }} />
@@ -133,7 +132,7 @@ export const PositionsPage: React.FC = () => {
             )}
           </Box>
 
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
             {item.assignments.map((ra) => (
               <Chip
                 key={ra.id}
@@ -189,10 +188,9 @@ export const PositionsPage: React.FC = () => {
     <Stack spacing={3}>
       <Card>
         <CardContent>
-          <Stack
+          <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
+
             spacing={2}
           >
             <Box>
@@ -202,7 +200,7 @@ export const PositionsPage: React.FC = () => {
                 2027.
               </Typography>
             </Box>
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
               <Chip size="small" label={`Fasta poster: ${data.standing_role_count}`} />
               <Chip size="small" color="success" label={`Tillsatta: ${data.filled_role_count}`} />
               <Chip size="small" label={`Vakanta: ${data.vacant_role_count}`} />
@@ -242,7 +240,7 @@ export const PositionsPage: React.FC = () => {
               gap: 1,
             }}
           >
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
               <Typography variant="h6">{section.title}</Typography>
               {section.short_code && <Chip size="small" label={section.short_code} />}
               {section.email_address && (
@@ -284,7 +282,7 @@ export const PositionsPage: React.FC = () => {
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
                   Nuvarande innehavare (klicka ✕ för att avsluta mandat)
                 </Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
                   {editRole.assignments.map((ra) => (
                     <Chip
                       key={ra.id}

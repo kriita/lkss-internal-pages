@@ -10,7 +10,7 @@ For visual system & ERD diagrams, see **[Architecture Overview (`docs/architectu
 
 - **Runtime & Framework:** Python **3.15** + **Django 6.1** + **Django Ninja** (`/api/`, OpenAPI docs at `/api/docs` when `DEBUG=True`; targeting **Django 6.2 LTS** in April 2027).
 - **Package Managers:** `uv` (`pyproject.toml` + `uv.lock`) and `pnpm` (`frontend/package.json`).
-- **Frontend:** **React 19 + TypeScript + Material UI (MUI v6)** SPA built with Vite into `static/spa/` and served by Django / WhiteNoise (same origin).
+- **Frontend:** **React 19 + TypeScript 7 + Material UI (MUI v9) + React Router v8** SPA built with Vite 8 into `static/spa/` and served by Django / WhiteNoise (same origin). Uses MUI v9 `cssVariables` + `colorSchemes` (`useColorScheme` for Light / Dark / System).
 - **Auth & Security:** Same-origin **Django session cookies** (`HttpOnly`, `SameSite=Lax`, `Secure` in prod) + Django CSRF (`X-CSRFToken`), `django-allauth` password reset, `django-axes` brute-force protection, and `ApiAwareLoginRequiredMiddleware` (returns `401` JSON on `/api/`).
 - **Storage & Email:** AWS S3 / R2 (`django-storages`) for portrait and `gallery` uploads (local `./media/` in dev); Resend (`django-anymail`) for transactional email (console backend in dev).
 - **Deployment:** Heroku (`Procfile` with `release: python manage.py migrate --noinput`, `gunicorn config.wsgi`, `whitenoise`, `dj-database-url`).

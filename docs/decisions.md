@@ -48,3 +48,11 @@ Detta dokument loggar centrala teknik- och designbeslut för LKSS Internwebb så
   - `ApiAwareLoginRequiredMiddleware` gör att oinloggade anrop mot `/api/` returnerar `401` JSON i stället för `302`-omdirigering till HTML-inloggning.
   - Känsliga fält (t.ex. `personal_number`, `musicum_card_*`, `calendar_token`) strippas alltid på serversidan i `/api/members/{id}` om betraktaren inte är medlemmen själv eller `is_staff`.
   - Uppladdade porträtt och galleribilder valideras med Pillow (`validate_uploaded_image`) och storleksgränser innan lagring.
+
+### ADR-010: Uppgradering till MUI v9, React 19, React Router v8, Vite 8 & TypeScript 7
+- **Kontext:** För att undvika teknisk skuld och dra nytta av moderna prestanda- och UX-mönster migreras frontendstacken till aktuella huvudversioner (`@mui/material` 9.6, `react` 19.3, `react-router` 8.5, `vite` 8.4/Rolldown, `vitest` 5.1, `typescript` 7.1).
+- **Beslut & UX-mönster:**
+  - **MUI v9 CSS Theme Variables:** `frontend/src/theme.ts` använder `cssVariables: { colorSchemeSelector: "data-mui-color-scheme" }`, `colorSchemes: { light, dark }` och `theme.applyStyles("dark", ...)`. `ThemeProvider` kör `defaultMode="system"` och `disableTransitionOnChange`, och `index.html` sätter `data-mui-color-scheme` synkront före första rendering för att eliminera ljusblixt (FOUC).
+  - **Light / Dark / System-väljare:** Toppmenyn använder MUI:s `useColorScheme()` med valen *Ljust läge*, *Mörkt läge* och *Följ systemet*.
+  - **MUI v9 API-standardisering:** `Grid2` är ersatt av standard-`Grid`, legacy `InputProps`/`InputLabelProps`/`primaryTypographyProps`/`ModalProps` är migrerade till `slotProps`, system-props på `Stack`/`Typography` ligger i `sx`, och `useFlexGap` används på radbrytande `Stack`-rader.
+  - **React Router v8:** `react-router-dom` är borttagen; all routing importeras direkt från `react-router`.

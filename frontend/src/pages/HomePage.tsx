@@ -29,14 +29,14 @@ import {
   DialogTitle,
   Divider,
   FormControlLabel,
-  Grid2 as Grid,
+  Grid,
   IconButton,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { Announcement, HomeData, PendingSignup } from "../api/types";
@@ -150,7 +150,7 @@ export const HomePage: React.FC = () => {
       }}
     >
       <Box>
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+        <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
           <EventTypeChip name={item.event_type.name} slug={item.event_type.slug} />
           <Typography
             component={RouterLink}
@@ -208,15 +208,13 @@ export const HomePage: React.FC = () => {
       {/* Priority 1: Unanswered signups */}
       <Card sx={{ borderLeft: "4px solid #b88c2e" }}>
         <CardContent>
-          <Stack
+          <Stack useFlexGap
             direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            flexWrap="wrap"
-            gap={1}
-            sx={{ mb: 1.5 }}
+
+
+            sx={{ mb: 1.5, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}
           >
-            <Stack direction="row" spacing={1.5} alignItems="center">
+            <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.5}>
               <NotificationsActive color="secondary" />
               <Typography variant="h6">Obesvarade anmälningar</Typography>
               {data.pending_signups.length > 0 && (
@@ -262,7 +260,7 @@ export const HomePage: React.FC = () => {
 
           {data.open_slot_sjungningar.length > 0 && (
             <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+              <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: "center" }}>
                 <MusicNote fontSize="small" color="secondary" />
                 <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>
                   Lediga stämplatser ({user?.voice_part}) i sjungningar (
@@ -283,7 +281,7 @@ export const HomePage: React.FC = () => {
                     }}
                   >
                     <Box>
-                      <Stack direction="row" spacing={1} alignItems="center">
+                      <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                         <EventTypeChip name={s.event_type.name} slug={s.event_type.slug} />
                         <Typography
                           component={RouterLink}
@@ -324,11 +322,10 @@ export const HomePage: React.FC = () => {
             <CardContent>
               <Stack
                 direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                sx={{ mb: 2 }}
+
+                sx={{ mb: 2, alignItems: "center", justifyContent: "space-between" }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                   <EventIcon color="primary" />
                   <Typography variant="h6">Kommande händelser</Typography>
                 </Stack>
@@ -353,7 +350,7 @@ export const HomePage: React.FC = () => {
                     }}
                   >
                     <Box>
-                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                      <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
                         <EventTypeChip name={ev.event_type.name} slug={ev.event_type.slug} />
                         {ev.is_expected && (
                           <Chip size="small" label="Förväntad" variant="outlined" />
@@ -398,11 +395,10 @@ export const HomePage: React.FC = () => {
             <CardContent>
               <Stack
                 direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                sx={{ mb: 2 }}
+
+                sx={{ mb: 2, alignItems: "center", justifyContent: "space-between" }}
               >
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                   <Campaign color="primary" />
                   <Typography variant="h6">Anslagstavla</Typography>
                 </Stack>
@@ -434,8 +430,8 @@ export const HomePage: React.FC = () => {
                       borderLeft: post.is_pinned ? "4px solid #b88c2e" : undefined,
                     }}
                   >
-                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                      <Stack direction="row" spacing={1.25} alignItems="center">
+                    <Stack sx={{ alignItems: "flex-start", justifyContent: "space-between" }} direction="row">
+                      <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.25}>
                         {post.author && (
                           <Avatar
                             src={post.author.photo_url ?? undefined}
@@ -446,7 +442,7 @@ export const HomePage: React.FC = () => {
                           </Avatar>
                         )}
                         <Box>
-                          <Stack direction="row" spacing={1} alignItems="center">
+                          <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                             {post.is_pinned && (
                               <Chip
                                 size="small"

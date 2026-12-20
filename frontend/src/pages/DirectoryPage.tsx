@@ -27,7 +27,7 @@ import {
   DialogTitle,
   FormControl,
   FormControlLabel,
-  Grid2 as Grid,
+  Grid,
   InputAdornment,
   InputLabel,
   MenuItem,
@@ -44,7 +44,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { DirectoryData, DirectoryMember, MemberProfile } from "../api/types";
@@ -121,7 +121,7 @@ export const DirectoryPage: React.FC = () => {
                   <Typography variant="subtitle2" noWrap>
                     {m.full_name}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" display="block">
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
                     {m.voice_part || m.membership_status_display}
                   </Typography>
                 </CardActionArea>
@@ -147,7 +147,7 @@ export const DirectoryPage: React.FC = () => {
           {members.map((m) => (
             <TableRow key={m.id} hover>
               <TableCell>
-                <Stack direction="row" spacing={1.5} alignItems="center">
+                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.5}>
                   <Avatar src={m.photo_url ?? undefined} sx={{ width: 30, height: 30, fontSize: 12 }}>
                     {m.first_name[0]}
                     {m.last_name[0]}
@@ -157,8 +157,7 @@ export const DirectoryPage: React.FC = () => {
                       component={RouterLink}
                       to={`/medlemmar/${m.id}`}
                       variant="body2"
-                      fontWeight={600}
-                      sx={{ color: "text.primary", textDecoration: "none" }}
+                      sx={{ color: "text.primary", textDecoration: "none", fontWeight: 600 }}
                     >
                       {m.full_name}
                     </Typography>
@@ -194,10 +193,9 @@ export const DirectoryPage: React.FC = () => {
     <Stack spacing={3}>
       <Card>
         <CardContent>
-          <Stack
+          <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
+
             spacing={2}
           >
             <Box>
@@ -207,7 +205,7 @@ export const DirectoryPage: React.FC = () => {
               </Typography>
             </Box>
             {data && (
-              <Stack direction="row" spacing={1} flexWrap="wrap">
+              <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
                 <Chip size="small" color="primary" label={`Kören: ${data.stats.koren_count}`} />
                 <Chip size="small" label={`T1: ${data.stats.voice_counts.T1 ?? 0}`} />
                 <Chip size="small" label={`T2: ${data.stats.voice_counts.T2 ?? 0}`} />
@@ -221,23 +219,21 @@ export const DirectoryPage: React.FC = () => {
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={1.5}
-            alignItems={{ sm: "center" }}
-            justifyContent="space-between"
-            sx={{ mt: 2.5 }}
+
+            sx={{ mt: 2.5, alignItems: { sm: "center" }, justifyContent: "space-between" }}
           >
-            <TextField
-              fullWidth
-              size="small"
-              placeholder="Sök namn, smeknamn, e-post, stämma eller färdighet..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              InputProps={{
+            <TextField slotProps={{ input: {
                 startAdornment: (
                   <InputAdornment position="start">
                     <Search fontSize="small" />
                   </InputAdornment>
                 ),
-              }}
+              } }}
+              fullWidth
+              size="small"
+              placeholder="Sök namn, smeknamn, e-post, stämma eller färdighet..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
 
             <ToggleButtonGroup
@@ -261,11 +257,10 @@ export const DirectoryPage: React.FC = () => {
           </Stack>
 
           {user?.permissions.can_manage_members && (
-            <Stack
+            <Stack useFlexGap
               direction="row"
               spacing={1}
-              flexWrap="wrap"
-              sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}
+              sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider", flexWrap: "wrap" }}
             >
               <Button
                 size="small"
@@ -316,8 +311,8 @@ export const DirectoryPage: React.FC = () => {
           {data.sections.map((section) => (
             <Accordion key={section.title} defaultExpanded={section.default_open}>
               <AccordionSummary expandIcon={<ExpandMore />}>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <Typography fontWeight={600}>{section.title}</Typography>
+                <Stack sx={{ alignItems: "center" }} direction="row" spacing={1.5}>
+                  <Typography sx={{ fontWeight: 600 }}>{section.title}</Typography>
                   <Chip size="small" label={section.count} />
                   {section.email_address && (
                     <Chip size="small" variant="outlined" label={section.email_address} />

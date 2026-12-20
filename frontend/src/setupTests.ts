@@ -27,3 +27,19 @@ if (typeof globalThis.localStorage === "undefined" || typeof globalThis.localSto
     Object.defineProperty(window, "localStorage", { value: mockStorage, configurable: true });
   }
 }
+
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}

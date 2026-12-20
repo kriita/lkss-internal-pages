@@ -9,7 +9,7 @@ A high-level guide to how **LKSS Internwebb** (`internt.lkss.se`) is structured,
 ![LKSS Internwebb App Architecture](images/app-architecture.png)
 
 ### Request Pipeline & Single-Origin SPA Structure
-LKSS Internwebb is a **single-origin Django 6.1 + Django Ninja API** serving a **React 19 + TypeScript + MUI v6** SPA (`frontend/`, built into `static/spa/`):
+LKSS Internwebb is a **single-origin Django 6.1 + Django Ninja API** serving a **React 19 + TypeScript 7 + MUI v9 + React Router v8** SPA (`frontend/`, built with Vite 8 into `static/spa/`):
 
 1. **Ingress & Static Assets (`Gunicorn` + `WhiteNoise`):**
    - `Procfile` runs `release: python manage.py migrate --noinput` and serves `config.wsgi` via `gunicorn`.

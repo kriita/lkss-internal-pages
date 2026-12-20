@@ -24,7 +24,7 @@ import {
   Divider,
   FormControl,
   FormControlLabel,
-  Grid2 as Grid,
+  Grid,
   InputLabel,
   MenuItem,
   Select,
@@ -33,7 +33,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useParams } from "react-router-dom";
+import { Link as RouterLink, useParams } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { DirectoryData, MemberProfile } from "../api/types";
@@ -156,11 +156,11 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+      <Stack useFlexGap sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }} direction="row">
         <Button component={RouterLink} to="/matrikel" startIcon={<ArrowBack />} variant="outlined">
           Tillbaka till Matrikeln
         </Button>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
           {!member.is_own_profile && !member.is_deceased && member.swish_url && (
             <Button
               component="a"
@@ -239,8 +239,7 @@ export const ProfilePage: React.FC = () => {
           <Stack
             direction={{ xs: "column", sm: "row" }}
             spacing={2.5}
-            alignItems={{ xs: "flex-start", sm: "flex-end" }}
-            sx={{ mt: -6 }}
+            sx={{ mt: -6, alignItems: { xs: "flex-start", sm: "flex-end" } }}
           >
             <Avatar
               src={member.photo_url ?? undefined}
@@ -263,7 +262,7 @@ export const ProfilePage: React.FC = () => {
                 {member.full_name}
                 {member.nickname ? ` "${member.nickname}"` : ""}
               </Typography>
-              <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap">
+              <Stack useFlexGap direction="row" spacing={1} sx={{ mt: 1, flexWrap: "wrap" }}>
                 {member.voice_part_display && (
                   <Chip size="small" color="primary" label={member.voice_part_display} />
                 )}
@@ -305,23 +304,23 @@ export const ProfilePage: React.FC = () => {
                   Kontaktuppgifter
                 </Typography>
                 <Stack divider={<Divider />} spacing={1}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       E-post
                     </Typography>
                     <Typography variant="body2">{member.email || "—"}</Typography>
                   </Stack>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       Mobil
                     </Typography>
                     <Typography variant="body2">{member.phone_mobile || "—"}</Typography>
                   </Stack>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       Adress
                     </Typography>
-                    <Typography variant="body2" textAlign="right">
+                    <Typography variant="body2" align="right">
                       {[member.address_line1, member.postal_address].filter(Boolean).join(", ") || "—"}
                     </Typography>
                   </Stack>
@@ -332,18 +331,18 @@ export const ProfilePage: React.FC = () => {
             {member.private && (
               <Card sx={{ borderColor: "secondary.main" }}>
                 <CardContent>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Stack direction="row" spacing={1} sx={{ mb: 1, alignItems: "center" }}>
                     <Lock fontSize="small" color="secondary" />
                     <Typography variant="h6">Privat & administrativ info</Typography>
                   </Stack>
                   <Stack divider={<Divider />} spacing={1}>
-                    <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                    <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                       <Typography variant="body2" color="text.secondary">
                         Personnummer
                       </Typography>
                       <Typography variant="body2">{member.private.personal_number || "—"}</Typography>
                     </Stack>
-                    <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                    <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                       <Typography variant="body2" color="text.secondary">
                         Musicum-kort
                       </Typography>
@@ -354,7 +353,7 @@ export const ProfilePage: React.FC = () => {
                           : ""}
                       </Typography>
                     </Stack>
-                    <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                    <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                       <Typography variant="body2" color="text.secondary">
                         Mottar Fracktuellt
                       </Typography>
@@ -377,19 +376,19 @@ export const ProfilePage: React.FC = () => {
                   Körfakta
                 </Typography>
                 <Stack divider={<Divider />} spacing={1}>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       Starttermin
                     </Typography>
                     <Typography variant="body2">{member.start_term || "—"}</Typography>
                   </Stack>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       Pärmnummer
                     </Typography>
                     <Typography variant="body2">{member.binder_number || "—"}</Typography>
                   </Stack>
-                  <Stack direction="row" justifyContent="space-between" sx={{ py: 0.5 }}>
+                  <Stack direction="row" sx={{ py: 0.5, justifyContent: "space-between" }}>
                     <Typography variant="body2" color="text.secondary">
                       Allergier / Specialkost
                     </Typography>
@@ -412,7 +411,7 @@ export const ProfilePage: React.FC = () => {
                 <Typography variant="h6" gutterBottom>
                   Nuvarande poster & grupper
                 </Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
                   {member.active_roles.map((r, i) => (
                     <Chip key={i} color="primary" label={r.role_name} />
                   ))}
@@ -434,7 +433,7 @@ export const ProfilePage: React.FC = () => {
                   <Typography variant="h6" gutterBottom>
                     Resor & turnéer
                   </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                  <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
                     {member.tours.map((t) =>
                       t.event_id ? (
                         <Chip

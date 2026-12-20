@@ -20,7 +20,7 @@ import {
   CircularProgress,
   Divider,
   FormControl,
-  Grid2 as Grid,
+  Grid,
   IconButton,
   InputLabel,
   LinearProgress,
@@ -38,7 +38,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useParams } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { EventDetail } from "../api/types";
@@ -153,7 +153,7 @@ export const EventDetailPage: React.FC = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack sx={{ alignItems: "center", justifyContent: "space-between" }} direction="row">
         <Button component={RouterLink} to="/kalender" startIcon={<ArrowBack />} variant="outlined">
           Tillbaka till Kalendarium
         </Button>
@@ -175,7 +175,7 @@ export const EventDetailPage: React.FC = () => {
 
       <Card>
         <CardContent>
-          <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mb: 1.5 }}>
+          <Stack useFlexGap direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: "wrap" }}>
             <EventTypeChip name={event.event_type.name} slug={event.event_type.slug} />
             {event.visibility === "groups" && (
               <Chip
@@ -196,8 +196,8 @@ export const EventDetailPage: React.FC = () => {
           <Typography variant="h4" gutterBottom>
             {event.title}
           </Typography>
-          <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ color: "text.secondary" }}>
-            <Stack direction="row" spacing={0.75} alignItems="center">
+          <Stack useFlexGap direction="row" spacing={2} sx={{ color: "text.secondary", flexWrap: "wrap" }}>
+            <Stack sx={{ alignItems: "center" }} direction="row" spacing={0.75}>
               <Schedule fontSize="small" color="secondary" />
               <Typography variant="body2">
                 {new Date(event.start_at).toLocaleString("sv-SE", {
@@ -214,7 +214,7 @@ export const EventDetailPage: React.FC = () => {
                 })}
               </Typography>
             </Stack>
-            <Stack direction="row" spacing={0.75} alignItems="center">
+            <Stack sx={{ alignItems: "center" }} direction="row" spacing={0.75}>
               <LocationOn fontSize="small" color="secondary" />
               <Typography variant="body2">{event.location || "—"}</Typography>
             </Stack>
@@ -231,8 +231,8 @@ export const EventDetailPage: React.FC = () => {
       {(event.signup_mode === "slots" || event.slots.length > 0) && (
         <Card>
           <CardContent>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
-              <Stack direction="row" spacing={1} alignItems="center">
+            <Stack useFlexGap sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }} direction="row">
+              <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                 <MusicNote color="secondary" />
                 <Typography variant="h6">Stämplatser</Typography>
                 <Chip size="small" label={`${filledSlots}/${event.slots.length}`} />
@@ -266,7 +266,7 @@ export const EventDetailPage: React.FC = () => {
                     }}
                   >
                     <Box sx={{ minWidth: 0 }}>
-                      <Stack direction="row" spacing={1} alignItems="center">
+                      <Stack sx={{ alignItems: "center" }} direction="row" spacing={1}>
                         <Avatar
                           sx={{
                             width: 30,
@@ -304,7 +304,7 @@ export const EventDetailPage: React.FC = () => {
                       )}
                     </Box>
 
-                    <Stack direction="row" spacing={0.5} alignItems="center">
+                    <Stack sx={{ alignItems: "center" }} direction="row" spacing={0.5}>
                       {slot.can_claim ? (
                         <Button
                           size="small"
@@ -342,8 +342,7 @@ export const EventDetailPage: React.FC = () => {
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.5}
-                alignItems={{ sm: "center" }}
-                sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider" }}
+                sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider", alignItems: { sm: "center" } }}
               >
                 <FormControl size="small" sx={{ minWidth: 120 }}>
                   <InputLabel>Stämma</InputLabel>
@@ -385,7 +384,7 @@ export const EventDetailPage: React.FC = () => {
         return (
           <Card key={rl.id}>
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+              <Stack useFlexGap sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }} direction="row">
                 <Box>
                   <Typography variant="h6">{rl.name}</Typography>
                   {rl.deadline && (
@@ -511,7 +510,7 @@ export const EventDetailPage: React.FC = () => {
 
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 4 }}>
-                  <Typography variant="overline" color="success.main" fontWeight={700}>
+                  <Typography sx={{ fontWeight: 700 }} variant="overline" color="success.main">
                     Anmälda ({rl.yes_regs.length})
                   </Typography>
                   <Stack spacing={0.75} sx={{ mt: 1 }}>
@@ -539,7 +538,7 @@ export const EventDetailPage: React.FC = () => {
                 </Grid>
 
                 <Grid size={{ xs: 12, md: 4 }}>
-                  <Typography variant="overline" color="warning.main" fontWeight={700}>
+                  <Typography sx={{ fontWeight: 700 }} variant="overline" color="warning.main">
                     Kanske ({rl.maybe_regs.length})
                   </Typography>
                   <Stack spacing={0.75} sx={{ mt: 1 }}>
@@ -552,12 +551,12 @@ export const EventDetailPage: React.FC = () => {
                 </Grid>
 
                 <Grid size={{ xs: 12, md: 4 }}>
-                  <Typography variant="overline" color="error.main" fontWeight={700}>
+                  <Typography sx={{ fontWeight: 700 }} variant="overline" color="error.main">
                     Avanmälda ({rl.no_regs.length})
                   </Typography>
                   <Stack spacing={1} sx={{ mt: 1 }}>
                     {rl.no_regs.map((r) => (
-                      <Stack key={r.id} direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                      <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} key={r.id} direction="row" spacing={1}>
                         <Typography variant="body2">
                           {r.member.full_name} ({r.voice_part_snapshot || r.member.voice_part})
                         </Typography>

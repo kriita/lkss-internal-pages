@@ -36,7 +36,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { CalendarPageData, EventDetail, EventListRow } from "../api/types";
@@ -289,10 +289,9 @@ export const CalendarPage: React.FC = () => {
     <Stack spacing={3}>
       <Card>
         <CardContent>
-          <Stack
+          <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
             direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
+
             spacing={2}
           >
             <Box>
@@ -301,7 +300,7 @@ export const CalendarPage: React.FC = () => {
                 Rep, sjungningar, fester, resor och övriga körhändelser.
               </Typography>
             </Box>
-            <Stack direction="row" spacing={1.5} flexWrap="wrap">
+            <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1.5}>
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -349,15 +348,13 @@ export const CalendarPage: React.FC = () => {
             </Stack>
           </Stack>
 
-          <Stack
+          <Stack useFlexGap
             direction="row"
-            justifyContent="space-between"
-            alignItems="center"
-            flexWrap="wrap"
-            gap={1.5}
-            sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider" }}
+
+
+            sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5 }}
           >
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={1}>
               {viewMode === "lista" && (
                 <>
                   <Chip
@@ -390,7 +387,7 @@ export const CalendarPage: React.FC = () => {
               />
             </Stack>
 
-            <Stack direction="row" spacing={0.75} flexWrap="wrap">
+            <Stack useFlexGap sx={{ flexWrap: "wrap" }} direction="row" spacing={0.75}>
               <Chip
                 clickable
                 size="small"
@@ -416,7 +413,7 @@ export const CalendarPage: React.FC = () => {
       {viewMode === "manad" && monthGrid ? (
         <Card>
           <CardContent>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" sx={{ mb: 2, alignItems: "center", justifyContent: "space-between" }}>
               <Typography variant="h5">{monthGrid.title}</Typography>
               <Stack direction="row" spacing={1}>
                 <Button
@@ -459,7 +456,7 @@ export const CalendarPage: React.FC = () => {
             >
               {SV_WEEKDAYS.map((wd) => (
                 <Box key={wd} sx={{ bgcolor: "action.hover", p: 1, textAlign: "center" }}>
-                  <Typography variant="caption" fontWeight={700}>
+                  <Typography sx={{ fontWeight: 700 }} variant="caption">
                     {wd}
                   </Typography>
                 </Box>
@@ -475,7 +472,7 @@ export const CalendarPage: React.FC = () => {
                     outline: cell.isToday ? "2px solid #b88c2e" : undefined,
                   }}
                 >
-                  <Typography variant="caption" fontWeight={cell.isToday ? 800 : 600}>
+                  <Typography sx={{ fontWeight: cell.isToday ? 800 : 600 }} variant="caption">
                     {cell.date.getDate()}
                   </Typography>
                   <Stack spacing={0.5} sx={{ mt: 0.5 }}>
@@ -521,14 +518,13 @@ export const CalendarPage: React.FC = () => {
                     sx={{ borderLeft: ev.is_expected ? "4px solid #b88c2e" : undefined }}
                   >
                     <CardContent sx={{ py: 1.75, "&:last-child": { pb: 1.75 } }}>
-                      <Stack
+                      <Stack sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between" }}
                         direction={{ xs: "column", sm: "row" }}
-                        justifyContent="space-between"
-                        alignItems={{ xs: "flex-start", sm: "center" }}
+
                         spacing={1.5}
                       >
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                          <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
                             <EventTypeChip name={ev.event_type.name} slug={ev.event_type.slug} />
                             {ev.is_expected && (
                               <Chip size="small" label="Förväntad" variant="outlined" />
@@ -537,8 +533,7 @@ export const CalendarPage: React.FC = () => {
                               component={RouterLink}
                               to={`/kalender/${ev.id}`}
                               variant="subtitle1"
-                              fontWeight={600}
-                              sx={{ color: "text.primary", textDecoration: "none" }}
+                              sx={{ color: "text.primary", textDecoration: "none", fontWeight: 600 }}
                             >
                               {ev.title}
                             </Typography>
@@ -554,7 +549,7 @@ export const CalendarPage: React.FC = () => {
                             {ev.location ? ` · ${ev.location}` : ""}
                           </Typography>
                           {ev.slots_total > 0 && (
-                            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, maxWidth: 260 }}>
+                            <Stack direction="row" spacing={1} sx={{ mt: 1, maxWidth: 260, alignItems: "center" }}>
                               <LinearProgress
                                 variant="determinate"
                                 value={(ev.slots_filled / ev.slots_total) * 100}
@@ -567,7 +562,7 @@ export const CalendarPage: React.FC = () => {
                           )}
                         </Box>
 
-                        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Stack useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }} direction="row" spacing={1}>
                           {ev.signup_mode === "slots" || ev.slots_total > 0 ? (
                             ev.my_slot_id ? (
                               <>
@@ -672,7 +667,7 @@ export const CalendarPage: React.FC = () => {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             Klistra in din personliga kalenderlänk i Google Calendar, Apple Calendar eller Outlook.
           </Typography>
-          <TextField fullWidth value={data.ical_url} InputProps={{ readOnly: true }} size="small" />
+          <TextField slotProps={{ input: { readOnly: true } }} fullWidth value={data.ical_url} size="small" />
         </DialogContent>
         <DialogActions>
           <Button
@@ -736,21 +731,19 @@ export const CalendarPage: React.FC = () => {
                 />
               </Stack>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField
+                <TextField slotProps={{ inputLabel: { shrink: true } }}
                   label="Starttid"
                   type="datetime-local"
                   required
                   fullWidth
-                  InputLabelProps={{ shrink: true }}
                   value={newForm.start_at}
                   onChange={(e) => setNewForm({ ...newForm, start_at: e.target.value })}
                 />
-                <TextField
+                <TextField slotProps={{ inputLabel: { shrink: true } }}
                   label="Sluttid"
                   type="datetime-local"
                   required
                   fullWidth
-                  InputLabelProps={{ shrink: true }}
                   value={newForm.end_at}
                   onChange={(e) => setNewForm({ ...newForm, end_at: e.target.value })}
                 />
@@ -791,10 +784,9 @@ export const CalendarPage: React.FC = () => {
 
               {newForm.signup_mode === "rsvp" && (
                 <Stack spacing={2}>
-                  <TextField
+                  <TextField slotProps={{ inputLabel: { shrink: true } }}
                     label="Sista anmälningsdag"
                     type="datetime-local"
-                    InputLabelProps={{ shrink: true }}
                     value={newForm.signup_deadline}
                     onChange={(e) => setNewForm({ ...newForm, signup_deadline: e.target.value })}
                   />

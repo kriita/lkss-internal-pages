@@ -12,6 +12,7 @@ import {
   Menu as MenuIcon,
   Person,
   PhotoLibrary,
+  SettingsBrightness,
 } from "@mui/icons-material";
 import {
   AppBar,
@@ -38,7 +39,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -49,12 +50,13 @@ const DRAWER_WIDTH = 248;
 
 export const AppShell: React.FC = () => {
   const { user, logout } = useAuth();
-  const { mode, toggleMode } = useThemeMode();
+  const { mode, resolvedMode, setMode } = useThemeMode();
   const { notify } = useNotification();
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [themeAnchor, setThemeAnchor] = useState<HTMLElement | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
   const [pwForm, setPwForm] = useState({ old_password: "", new_password1: "", new_password2: "" });
   const [pwSaving, setPwSaving] = useState(false);
@@ -149,7 +151,7 @@ export const AppShell: React.FC = () => {
             <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
             <ListItemText
               primary={item.label}
-              primaryTypographyProps={{ fontSize: 14, fontWeight: 600 }}
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 600 } } }}
             />
           </ListItemButton>
         ))}
@@ -169,7 +171,7 @@ export const AppShell: React.FC = () => {
               </ListItemIcon>
               <ListItemText
                 primary="Django Admin"
-                primaryTypographyProps={{ fontSize: 13, fontWeight: 500 }}
+                slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 500 } } }}
               />
             </ListItemButton>
           </List>
@@ -192,7 +194,7 @@ export const AppShell: React.FC = () => {
         }}
       >
         <Toolbar sx={{ justifyContent: "space-between" }}>
-          <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <IconButton
               color="inherit"
               edge="start"
@@ -214,19 +216,72 @@ export const AppShell: React.FC = () => {
             </Typography>
           </Stack>
 
-          <Stack direction="row" alignItems="center" spacing={1.5}>
-            <Tooltip title={mode === "light" ? "Mörkt läge" : "Ljust läge"}>
-              <IconButton color="inherit" onClick={toggleMode} aria-label="Växla tema">
-                {mode === "light" ? <DarkMode /> : <LightMode sx={{ color: "#e3bf66" }} />}
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+            <Tooltip title="Färgtema (Ljust / Mörkt / System)">
+              <IconButton
+                color="inherit"
+                onClick={(e) => setThemeAnchor(e.currentTarget)}
+                aria-label="Växla tema"
+              >
+                {mode === "system" ? (
+                  <SettingsBrightness />
+                ) : resolvedMode === "dark" ? (
+                  <LightMode sx={{ color: "#e3bf66" }} />
+                ) : (
+                  <DarkMode />
+                )}
               </IconButton>
             </Tooltip>
+
+            <Menu
+              anchorEl={themeAnchor}
+              open={Boolean(themeAnchor)}
+              onClose={() => setThemeAnchor(null)}
+            >
+              <MenuItem
+                selected={mode === "light"}
+                onClick={() => {
+                  setMode("light");
+                  setThemeAnchor(null);
+                }}
+              >
+                <ListItemIcon>
+                  <LightMode fontSize="small" />
+                </ListItemIcon>
+                Ljust läge
+              </MenuItem>
+              <MenuItem
+                selected={mode === "dark"}
+                onClick={() => {
+                  setMode("dark");
+                  setThemeAnchor(null);
+                }}
+              >
+                <ListItemIcon>
+                  <DarkMode fontSize="small" />
+                </ListItemIcon>
+                Mörkt läge
+              </MenuItem>
+              <MenuItem
+                selected={mode === "system"}
+                onClick={() => {
+                  setMode("system");
+                  setThemeAnchor(null);
+                }}
+              >
+                <ListItemIcon>
+                  <SettingsBrightness fontSize="small" />
+                </ListItemIcon>
+                Följ systemet
+              </MenuItem>
+            </Menu>
 
             <Button
               color="inherit"
               onClick={(e) => setMenuAnchor(e.currentTarget)}
               startIcon={
                 <Avatar
-                  src={user?.photo_url ?? undefined}
+                  src={user?.photo_url || undefined}
                   sx={{
                     width: 28,
                     height: 28,
@@ -296,7 +351,7 @@ export const AppShell: React.FC = () => {
           variant="temporary"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          ModalProps={{ keepMounted: true }}
+          slotProps={{ root: { keepMounted: true } }}
           sx={{
             display: { xs: "block", md: "none" },
             "& .MuiDrawer-paper": { width: DRAWER_WIDTH, boxSizing: "border-box" },

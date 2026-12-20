@@ -2,7 +2,7 @@
 
 New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare (LKSS)**, replacing the 2004 PHP `legacyweb`.
 
-Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **Django Ninja**, and **React 19 + TypeScript + Material UI (MUI v6)** — designed so any future student *Webbmästare* can understand, run, and maintain it in an afternoon.
+Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **Django Ninja**, and **React 19 + TypeScript 7 + Material UI (MUI v9) + React Router v8** — designed so any future student *Webbmästare* can understand, run, and maintain it in an afternoon.
 
 > **Zero real PII:** Development and test data is 100% synthetic (`@lkss.test`) via `seed_dev`.
 

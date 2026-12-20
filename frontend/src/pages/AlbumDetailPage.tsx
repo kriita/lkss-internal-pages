@@ -19,7 +19,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid2 as Grid,
+  Grid,
   IconButton,
   Stack,
   TextField,
@@ -27,7 +27,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useParams } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
 import type { PhotoAlbumDetail } from "../api/types";
@@ -134,7 +134,7 @@ export const AlbumDetailPage: React.FC = () => {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+      <Stack useFlexGap sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }} direction="row">
         <Button component={RouterLink} to="/fotogalleri" startIcon={<ArrowBack />} variant="outlined">
           Alla album
         </Button>
@@ -171,7 +171,7 @@ export const AlbumDetailPage: React.FC = () => {
               {album.description}
             </Typography>
           )}
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5 }} flexWrap="wrap">
+          <Stack useFlexGap direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: "wrap" }}>
             <Chip size="small" label={`${album.photos.length} bilder`} />
             {album.event_id && album.event_title && (
               <Chip
