@@ -3,6 +3,7 @@
 New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare (LKSS)**, replacing the 2004 PHP `legacyweb` on Heroku.
 
 > **Primary goal:** Ship a clean, maintainable, zero-slop v1 by **March–April 2027** that any future student *Webbmästare* (*efterträdare*) can understand and maintain in an afternoon.
+> **Live Project Status & Roadmap:** Always check [`docs/STATUS.md`](docs/STATUS.md) and [`TODO.md`](TODO.md) for current state and next steps when starting a new session.
 
 ## 1. Tech Stack & Architecture
 - **Framework:** Single-origin **Python 3.15 / Django 6.1** backend + **Django Ninja** typed JSON API (`/api/`, OpenAPI docs at `/api/docs` when `DEBUG=True`) + **React 19 + TypeScript 7 + Material UI (MUI v9) + React Router v8** SPA (`frontend/`, built with Vite 8 + `pnpm` into `static/spa/` and served by Django/WhiteNoise). Target **Django 6.2 LTS** at release in April 2027.
