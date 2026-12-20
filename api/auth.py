@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from allauth.account.forms import ResetPasswordForm
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest
 from django.middleware.csrf import get_token
 from ninja import Router
 from ninja.errors import HttpError
+from ninja.utils import check_csrf
 
 from api.schemas import (
     CurrentUserOut,
@@ -17,20 +19,22 @@ from api.schemas import (
     PasswordResetIn,
     PermissionsOut,
 )
+from config.security import axes_client_ip
 from events.services import (
     can_manage_announcements,
     can_manage_events,
     pending_signups_for_member,
 )
 from gallery.services import can_manage_gallery
-from groups.services import can_manage_positions
+from groups.services import GroupResolver, can_manage_positions
 from members.models import Member
 from members.views import can_manage_members
 
 router = Router(tags=["auth"])
 
 
-def serialize_current_user(user: Member) -> CurrentUserOut:
+def serialize_current_user(user: Member, resolver: GroupResolver | None = None) -> CurrentUserOut:
+    active_resolver = resolver or GroupResolver()
     return CurrentUserOut(
         id=user.pk,
         email=user.email,
@@ -42,17 +46,26 @@ def serialize_current_user(user: Member) -> CurrentUserOut:
         membership_status=user.membership_status,
         membership_status_display=user.get_membership_status_display(),
         photo_url=user.photo.url if user.photo else None,
-        pending_count=len(pending_signups_for_member(user)),
+        pending_count=len(pending_signups_for_member(user, resolver=active_resolver)),
         permissions=PermissionsOut(
-            can_manage_events=can_manage_events(user),
-            can_manage_announcements=can_manage_announcements(user),
-            can_manage_positions=can_manage_positions(user),
-            can_manage_members=can_manage_members(user),
-            can_manage_gallery=can_manage_gallery(user),
+            can_manage_events=can_manage_events(user, resolver=active_resolver),
+            can_manage_announcements=can_manage_announcements(user, resolver=active_resolver),
+            can_manage_positions=can_manage_positions(user, resolver=active_resolver),
+            can_manage_members=can_manage_members(user, resolver=active_resolver),
+            can_manage_gallery=can_manage_gallery(user, resolver=active_resolver),
             is_staff=user.is_staff,
             is_superuser=user.is_superuser,
         ),
     )
+
+
+def _enforce_csrf(request: HttpRequest) -> None:
+    """Enforce Django CSRF on anonymous state-changing endpoints (`auth=None`)."""
+    if getattr(request, "_dont_enforce_csrf_checks", False):
+        return
+    csrf_error = check_csrf(request)
+    if csrf_error:
+        raise HttpError(403, "CSRF-kontroll misslyckades. Ladda om sidan och försök igen.")
 
 
 @router.get("/csrf", auth=None, response=MessageOut)
@@ -65,6 +78,7 @@ def get_csrf_token(request: HttpRequest) -> MessageOut:
 @router.post("/login", auth=None, response=CurrentUserOut)
 def login_view(request: HttpRequest, payload: LoginIn) -> CurrentUserOut:
     """Authenticate by email + password using Django session cookies and django-axes."""
+    _enforce_csrf(request)
     email = payload.email.strip().lower()
     user = authenticate(request=request, email=email, password=payload.password)
     if user is None:
@@ -111,10 +125,18 @@ def password_change_view(request: HttpRequest, payload: PasswordChangeIn) -> Mes
 
 @router.post("/password-reset", auth=None, response=MessageOut)
 def password_reset_view(request: HttpRequest, payload: PasswordResetIn) -> MessageOut:
-    """Trigger Django's password-reset email flow (never leaks whether email exists)."""
-    form = PasswordResetForm(data={"email": payload.email.strip().lower()})
+    """Trigger allauth's password-reset email flow (supports unusable-password onboarding)."""
+    _enforce_csrf(request)
+    client_ip = axes_client_ip(request)
+    cache_key = f"pw_reset_rl:{client_ip}"
+    attempts = cache.get(cache_key, 0)
+    if attempts >= 5:
+        raise HttpError(429, "För många återställningsförsök. Vänta några minuter.")
+    cache.set(cache_key, attempts + 1, timeout=600)
+
+    form = ResetPasswordForm(data={"email": payload.email.strip().lower()})
     if form.is_valid():
-        form.save(request=request, use_https=request.is_secure())
+        form.save(request)
     return MessageOut(
         detail="Om adressen finns i medlemsregistret har en återställningslänk skickats."
     )

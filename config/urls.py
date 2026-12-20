@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.db import connection
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 
 from api.api import api
 from events import views as event_views
@@ -38,6 +39,11 @@ def healthz_view(request: HttpRequest) -> JsonResponse:
 
 urlpatterns = [
     path("healthz/", healthz_view, name="healthz"),
+    path(
+        "favicon.ico",
+        login_not_required(RedirectView.as_view(url="/static/images/favicon.png", permanent=False)),
+        name="favicon",
+    ),
     path("api/", api.urls),
     path("accounts/", include("allauth.urls")),
     path("admin/", admin.site.urls),
@@ -51,6 +57,11 @@ urlpatterns = [
         "icalendar.php/<int:legacy_id>/<str:token>/lkss.ics",
         event_views.legacy_ical_feed_view,
         name="legacy_ical_feed",
+    ),
+    path(
+        "kalender/reglist/<int:reglist_id>/export/csv/",
+        event_views.export_single_reglist_csv_view,
+        name="export_reglist_csv",
     ),
     path("matrikel/export/csv/", member_views.export_members_csv_view, name="export_members_csv"),
     path(

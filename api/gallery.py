@@ -15,10 +15,16 @@ from api.schemas import (
 )
 from api.serializers import serialize_member_brief
 from events.models import Event
+from events.services import can_manage_events, can_view_event
 from gallery.models import Photo, PhotoAlbum
-from gallery.services import MAX_GALLERY_PHOTO_BYTES, can_manage_gallery, validate_uploaded_image
+from gallery.services import (
+    MAX_GALLERY_PHOTO_BYTES,
+    can_manage_gallery,
+    sanitize_uploaded_image,
+)
 from groups.models import Group
-from members.models import Member
+from groups.services import get_request_resolver
+from members.models import Member, MembershipStatus
 
 router = Router(tags=["gallery"])
 
@@ -56,11 +62,20 @@ def _serialize_album_detail(album: PhotoAlbum, user: Member) -> PhotoAlbumDetail
 
 @router.get("/albums", response=list[PhotoAlbumListOut])
 def list_albums(request: HttpRequest) -> list[PhotoAlbumListOut]:
+    user: Member = request.user  # type: ignore[assignment]
+    resolver = get_request_resolver(request)
+    is_event_admin = can_manage_events(user, resolver=resolver)
     albums = (
         PhotoAlbum.objects.select_related("cover_photo", "event", "tour_group")
+        .prefetch_related("event__audience_groups")
         .annotate(photo_count=Count("photos"))
         .order_by("-created_at")
     )
+    visible_albums = [
+        a
+        for a in albums
+        if a.event is None or can_view_event(user, a.event, resolver, is_event_admin=is_event_admin)
+    ]
     return [
         PhotoAlbumListOut(
             id=a.pk,
@@ -73,7 +88,7 @@ def list_albums(request: HttpRequest) -> list[PhotoAlbumListOut]:
             tour_group_name=a.tour_group.name if a.tour_group else None,
             created_at=a.created_at,
         )
-        for a in albums
+        for a in visible_albums
     ]
 
 
@@ -101,9 +116,15 @@ def create_album(request: HttpRequest, payload: PhotoAlbumIn) -> PhotoAlbumDetai
 def get_album(request: HttpRequest, album_id: int) -> PhotoAlbumDetailOut:
     user: Member = request.user  # type: ignore[assignment]
     album = get_object_or_404(
-        PhotoAlbum.objects.select_related("event", "tour_group", "created_by"),
+        PhotoAlbum.objects.select_related("event", "tour_group", "created_by").prefetch_related(
+            "event__audience_groups"
+        ),
         pk=album_id,
     )
+    if album.event is not None and not can_view_event(
+        user, album.event, get_request_resolver(request)
+    ):
+        raise HttpError(404, "Albumet hittades inte.")
     return _serialize_album_detail(album, user)
 
 
@@ -142,23 +163,37 @@ def upload_photos(
     files: list[UploadedFile] = File(...),  # noqa: B008
     caption: str = Form(""),
 ) -> PhotoAlbumDetailOut:
-    """Upload one or more Pillow-validated photos into an album (any logged-in member)."""
+    """Upload one or more Pillow-sanitized photos into an album."""
     user: Member = request.user  # type: ignore[assignment]
-    album = get_object_or_404(PhotoAlbum, pk=album_id)
+    if user.membership_status == MembershipStatus.FRIEND and not can_manage_gallery(user):
+        raise HttpError(403, "Du har inte behörighet att ladda upp foton.")
+    album = get_object_or_404(
+        PhotoAlbum.objects.select_related("event").prefetch_related("event__audience_groups"),
+        pk=album_id,
+    )
+    if album.event is not None and not can_view_event(
+        user, album.event, get_request_resolver(request)
+    ):
+        raise HttpError(404, "Albumet hittades inte.")
     if not files:
         raise HttpError(400, "Välj minst en bildfil att ladda upp.")
+    if len(files) > 20:
+        raise HttpError(400, "Högst 20 bilder kan laddas upp åt gången.")
 
+    sanitized_files = []
     for f in files:
         try:
-            validate_uploaded_image(f, MAX_GALLERY_PHOTO_BYTES)
+            sanitized_files.append(
+                sanitize_uploaded_image(f, MAX_GALLERY_PHOTO_BYTES, max_dimension=2400)
+            )
         except ValueError as exc:
             raise HttpError(400, str(exc)) from exc
 
     first_created: Photo | None = None
-    for f in files:
+    for clean_file in sanitized_files:
         photo = Photo.objects.create(
             album=album,
-            image=f,
+            image=clean_file,
             caption=caption.strip(),
             uploaded_by=user,
         )

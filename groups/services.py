@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
 from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils import timezone
 
 from groups.models import (
@@ -36,6 +38,230 @@ class MailingListEntry:
     source_type: str  # "role" | "group"
     source_name: str
     slug: str
+
+
+class GroupResolver:
+    """In-memory bulk group & role membership resolver (4 constant SQL queries per instance)."""
+
+    def __init__(self, on_date: date | None = None) -> None:
+        self.on_date = on_date or timezone.localdate()
+        self._cache: dict[int, set[int]] = {}
+
+        # 1. Load all members (single query)
+        self.living_members: dict[int, dict[str, object]] = {}
+        for m in Member.objects.filter(deceased_date__isnull=True).values(
+            "id",
+            "email",
+            "voice_part",
+            "membership_status",
+            "receives_fracktuellt",
+            "contact_method",
+        ):
+            self.living_members[m["id"]] = m
+        self.living_ids: set[int] = set(self.living_members.keys())
+
+        # 2. Load all groups & M2M edges (3 lightweight queries)
+        self.groups_by_id: dict[int, dict[str, object]] = {}
+        self.group_id_by_slug: dict[str, int] = {}
+        for g in Group.objects.values(
+            "id",
+            "slug",
+            "name",
+            "kind",
+            "system_rule",
+            "email_address",
+            "email_aliases",
+        ):
+            self.groups_by_id[g["id"]] = g
+            self.group_id_by_slug[g["slug"]] = g["id"]
+
+        self.included_roles_by_group: dict[int, list[int]] = defaultdict(list)
+        for group_id, role_id in Group.included_roles.through.objects.values_list(
+            "group_id", "role_id"
+        ):
+            self.included_roles_by_group[group_id].append(role_id)
+
+        self.included_groups_by_group: dict[int, list[int]] = defaultdict(list)
+        for from_id, to_id in Group.included_groups.through.objects.values_list(
+            "from_group_id", "to_group_id"
+        ):
+            self.included_groups_by_group[from_id].append(to_id)
+
+        # 3. Load explicit GroupMemberships (single query)
+        self.direct_members_by_group: dict[int, set[int]] = defaultdict(set)
+        for group_id, member_id in GroupMembership.objects.values_list("group_id", "member_id"):
+            self.direct_members_by_group[group_id].add(member_id)
+
+        # 4. Load active RoleAssignments & Role slugs/emails (2 tiny queries)
+        self.role_members: dict[int, set[int]] = defaultdict(set)
+        self.role_id_by_slug: dict[str, int] = {}
+        self.roles_with_email: list[tuple[int, str]] = []
+        for r_id, r_slug, r_email in Role.objects.values_list("id", "slug", "email_address"):
+            self.role_id_by_slug[r_slug] = r_id
+            if r_email:
+                self.roles_with_email.append((r_id, r_email))
+
+        for role_id, member_id in (
+            RoleAssignment.objects.active(self.on_date)
+            .filter(member__deceased_date__isnull=True)
+            .values_list("role_id", "member_id")
+        ):
+            self.role_members[role_id].add(member_id)
+
+    def _resolve_system_rule(self, rule: str) -> set[int]:
+        if rule == SystemRule.KOREN:
+            voices = {VoicePart.T1, VoicePart.T2, VoicePart.B1, VoicePart.B2, VoicePart.DIR}
+            singers = {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] == MembershipStatus.ACTIVE and m["voice_part"] in voices
+            }
+            dir_role_ids = [
+                self.role_id_by_slug[s] for s in DIRECTOR_ROLE_SLUGS if s in self.role_id_by_slug
+            ]
+            dirs = {
+                mid
+                for rid in dir_role_ids
+                for mid in self.role_members.get(rid, ())
+                if self.living_members.get(mid, {}).get("membership_status")
+                == MembershipStatus.ACTIVE
+            }
+            return singers | dirs
+
+        if rule == SystemRule.AKTIVA:
+            base = {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] in (MembershipStatus.ACTIVE, MembershipStatus.ON_LEAVE)
+            }
+            board_id = self.group_id_by_slug.get("styrelse")
+            if board_id is not None:
+                base |= self.member_ids(board_id)
+            return base
+
+        if rule == SystemRule.TJANSTLEDIGA:
+            return {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] == MembershipStatus.ON_LEAVE
+            }
+
+        if rule == SystemRule.GAMLINGAR:
+            return {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] == MembershipStatus.ALUMNUS
+            }
+
+        if rule == SystemRule.HEDERSMEDLEMMAR:
+            return {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] == MembershipStatus.HONORARY
+            }
+
+        if rule in VOICE_RULE_MAP:
+            vp = VOICE_RULE_MAP[rule]
+            return {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] == MembershipStatus.ACTIVE and m["voice_part"] == vp
+            }
+
+        if rule == SystemRule.FRACKTUELLT:
+            allowed = {
+                MembershipStatus.ACTIVE,
+                MembershipStatus.ON_LEAVE,
+                MembershipStatus.ALUMNUS,
+                MembershipStatus.HONORARY,
+            }
+            return {
+                mid
+                for mid, m in self.living_members.items()
+                if m["membership_status"] in allowed
+                and m["receives_fracktuellt"]
+                and m["contact_method"] != ContactMethod.NONE
+            }
+
+        return set()
+
+    def member_ids(self, group_id: int, _visited: set[int] | None = None) -> set[int]:
+        if group_id in self._cache:
+            return self._cache[group_id]
+        visited = set() if _visited is None else _visited
+        if group_id in visited:
+            return set()
+        g = self.groups_by_id.get(group_id)
+        if g is None:
+            return set()
+
+        visited_next = visited | {group_id}
+        ids = set(self.direct_members_by_group.get(group_id, ()))
+
+        if g["kind"] == GroupKind.DERIVED:
+            if g["system_rule"]:
+                ids |= self._resolve_system_rule(str(g["system_rule"]))
+            for rid in self.included_roles_by_group.get(group_id, ()):
+                ids |= self.role_members.get(rid, set())
+            for child_id in self.included_groups_by_group.get(group_id, ()):
+                ids |= self.member_ids(child_id, _visited=visited_next)
+            ids &= self.living_ids
+
+        if _visited is None:
+            self._cache[group_id] = ids
+        return ids
+
+    def member_ids_by_slug(self, slug: str) -> set[int]:
+        gid = self.group_id_by_slug.get(slug)
+        return self.member_ids(gid) if gid is not None else set()
+
+    def member_in_slug(self, member_id: int, slug: str) -> bool:
+        return member_id in self.member_ids_by_slug(slug)
+
+    def member_in_any_slug(self, member_id: int, slugs: Iterable[str]) -> bool:
+        return any(self.member_in_slug(member_id, slug) for slug in slugs)
+
+    def mailing_list_recipients(self, address_or_local_part: str) -> list[str]:
+        target_local = extract_local_part(address_or_local_part)
+        if not target_local:
+            return []
+        mids: set[int] = set()
+        for rid, r_email in self.roles_with_email:
+            if extract_local_part(r_email) == target_local:
+                mids |= self.role_members.get(rid, set())
+        for gid, g in self.groups_by_id.items():
+            raw_aliases = str(g["email_aliases"] or "")
+            addrs = [
+                str(g["email_address"] or ""),
+                *[a.strip() for a in raw_aliases.replace("\n", ",").split(",") if a.strip()],
+            ]
+            if any(a and extract_local_part(a) == target_local for a in addrs):
+                mids |= self.member_ids(gid)
+        emails = []
+        for mid in mids:
+            m = self.living_members.get(mid)
+            if m and m["email"]:
+                emails.append(str(m["email"]).strip().lower())
+        return sorted({e for e in emails if e})
+
+
+def get_request_resolver(request: HttpRequest | None) -> GroupResolver:
+    """Return a per-request cached GroupResolver (or a fresh one if request is None)."""
+    if request is None:
+        return GroupResolver()
+    cached = getattr(request, "_lkss_group_resolver", None)
+    if cached is None:
+        cached = GroupResolver()
+        request._lkss_group_resolver = cached  # type: ignore[attr-defined]
+    return cached
+
+
+def member_in_any_slug(
+    member: Member, slugs: Iterable[str], resolver: GroupResolver | None = None
+) -> bool:
+    if resolver is not None:
+        return resolver.member_in_any_slug(member.pk, slugs)
+    return any(member_in_group(member, slug) for slug in slugs)
 
 
 def _resolve_system_rule_member_ids(rule: str, on_date: date) -> set[int]:
@@ -360,6 +586,7 @@ ORGAN_SECTIONS: tuple[OrganSpec, ...] = (
 
 def _collect_group_roles(
     group: Group,
+    groups_by_id: dict[int, Group] | None = None,
     _visited: set[int] | None = None,
 ) -> list[Role]:
     """Recursively collect active Role objects included by a derived Group."""
@@ -369,10 +596,13 @@ def _collect_group_roles(
     visited.add(group.pk)
 
     roles_by_id: dict[int, Role] = {
-        role.pk: role for role in group.included_roles.filter(is_active_role=True)
+        role.pk: role for role in group.included_roles.all() if role.is_active_role
     }
     for child in group.included_groups.all():
-        for role in _collect_group_roles(child, _visited=visited):
+        resolved_child = groups_by_id.get(child.pk, child) if groups_by_id else child
+        for role in _collect_group_roles(
+            resolved_child, groups_by_id=groups_by_id, _visited=visited
+        ):
             roles_by_id.setdefault(role.pk, role)
 
     return sorted(roles_by_id.values(), key=lambda r: (r.sort_order, r.name))
@@ -414,13 +644,9 @@ def build_positions_overview(
     for ra in active_assignments:
         assignments_by_role[ra.role_id].append(ra)
 
-    slugs = [spec.group_slug for spec in ORGAN_SECTIONS if spec.group_slug]
-    groups_by_slug = {
-        g.slug: g
-        for g in Group.objects.filter(slug__in=slugs).prefetch_related(
-            "included_roles", "included_groups"
-        )
-    }
+    all_groups = list(Group.objects.prefetch_related("included_roles", "included_groups"))
+    groups_by_id = {g.pk: g for g in all_groups}
+    groups_by_slug = {g.slug: g for g in all_groups}
     roles_by_organ: dict[str, list[Role]] = defaultdict(list)
     for role in (
         Role.objects.filter(is_active_role=True)
@@ -434,7 +660,9 @@ def build_positions_overview(
 
     for spec in ORGAN_SECTIONS:
         group = groups_by_slug.get(spec.group_slug) if spec.group_slug else None
-        core_roles_raw = _collect_group_roles(group) if group is not None else []
+        core_roles_raw = (
+            _collect_group_roles(group, groups_by_id=groups_by_id) if group is not None else []
+        )
         core_ids = {r.pk for r in core_roles_raw}
         associated_roles_raw = [
             r for r in roles_by_organ.get(spec.organ, []) if r.pk not in core_ids
@@ -481,12 +709,15 @@ def build_positions_overview(
     }
 
 
-def can_manage_positions(member: Member) -> bool:
+def can_manage_positions(member: Member, resolver: GroupResolver | None = None) -> bool:
     """Return True if member can assign or end role mandates directly on /poster/."""
+    if member.is_superuser or member.is_staff:
+        return True
+    slugs = ("styrelse", "valberedning", "webbgrupp")
+    if resolver is not None:
+        return resolver.member_in_any_slug(member.pk, slugs)
     return (
-        member.is_superuser
-        or member.is_staff
-        or member_in_group(member, "styrelse")
+        member_in_group(member, "styrelse")
         or member_in_group(member, "valberedning")
         or member_in_group(member, "webbgrupp")
     )

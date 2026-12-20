@@ -16,8 +16,8 @@ from events.models import (
     SignupMode,
 )
 from groups.models import Group
-from groups.services import member_in_group, resolve_group_member_ids
-from members.models import Member
+from groups.services import GroupResolver, member_in_group, resolve_group_member_ids
+from members.models import Member, MembershipStatus
 
 SWEDISH_MONTHS = [
     "",
@@ -37,39 +37,65 @@ SWEDISH_MONTHS = [
 SWEDISH_WEEKDAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"]
 
 
-def can_manage_events(member: Member) -> bool:
+def can_manage_events(member: Member, resolver: GroupResolver | None = None) -> bool:
     """Return True if member can create, edit, or delete calendar events."""
-    return (
-        member.is_superuser
-        or member.is_staff
-        or member_in_group(member, "kalendarieadministratorer")
-    )
+    if member.is_superuser or member.is_staff:
+        return True
+    if resolver is not None:
+        return resolver.member_in_slug(member.pk, "kalendarieadministratorer")
+    return member_in_group(member, "kalendarieadministratorer")
 
 
-def can_manage_reglist(member: Member, reglist: Reglist) -> bool:
+def can_manage_reglist(
+    member: Member,
+    reglist: Reglist,
+    resolver: GroupResolver | None = None,
+) -> bool:
     """Return True if member can administer the given reglist (e.g. post-deadline edits)."""
-    if member.is_superuser or member.is_staff or member_in_group(member, "anmalningslisteadm"):
+    if member.is_superuser or member.is_staff:
+        return True
+    if resolver is not None:
+        if resolver.member_in_slug(member.pk, "anmalningslisteadm"):
+            return True
+        if reglist.admin_group_id is not None:
+            return member.pk in resolver.member_ids(reglist.admin_group_id)
+        return False
+    if member_in_group(member, "anmalningslisteadm"):
         return True
     if reglist.admin_group is not None and member_in_group(member, reglist.admin_group.slug):
         return True
     return False
 
 
-def can_manage_announcements(member: Member) -> bool:
+def can_manage_announcements(member: Member, resolver: GroupResolver | None = None) -> bool:
     """Return True if member can post, edit, pin, or delete Startsida announcements."""
+    if member.is_superuser or member.is_staff:
+        return True
+    slugs = ("styrelse", "verkstallande-utskott", "webbgrupp")
+    if resolver is not None:
+        return resolver.member_in_any_slug(member.pk, slugs)
     return (
-        member.is_superuser
-        or member.is_staff
-        or member_in_group(member, "styrelse")
+        member_in_group(member, "styrelse")
         or member_in_group(member, "verkstallande-utskott")
         or member_in_group(member, "webbgrupp")
     )
 
 
-def can_view_event(member: Member, event: Event) -> bool:
+def can_view_event(
+    member: Member,
+    event: Event,
+    resolver: GroupResolver | None = None,
+    *,
+    is_event_admin: bool | None = None,
+) -> bool:
     """Return True if member is allowed to see the given event."""
-    if event.visibility == EventVisibility.ALL_MEMBERS or can_manage_events(member):
+    if event.visibility == EventVisibility.ALL_MEMBERS:
         return True
+    admin = is_event_admin if is_event_admin is not None else can_manage_events(member, resolver)
+    if admin:
+        return True
+    if resolver is not None:
+        return any(member.pk in resolver.member_ids(g.pk) for g in event.audience_groups.all())
     return any(
         member.pk in resolve_group_member_ids(group) for group in event.audience_groups.all()
     )
@@ -78,36 +104,56 @@ def can_view_event(member: Member, event: Event) -> bool:
 def visible_events_for_member(
     member: Member,
     queryset: QuerySet[Event] | None = None,
+    resolver: GroupResolver | None = None,
 ) -> list[Event]:
     """Filter an Event queryset to events visible to the given member."""
     qs = queryset if queryset is not None else Event.objects.all()
     qs = qs.select_related("event_type", "tour_group").prefetch_related("audience_groups")
-    return [event for event in qs if can_view_event(member, event)]
+    active_resolver = resolver or GroupResolver()
+    is_admin = can_manage_events(member, active_resolver)
+    return [
+        event
+        for event in qs
+        if can_view_event(member, event, active_resolver, is_event_admin=is_admin)
+    ]
 
 
 def snapshot_reglist_invitees(reglist: Reglist, groups: list[Group]) -> None:
     """Snapshot individual member invitations onto a Reglist so future choir changes never
     retroactively alter historical unanswered lists."""
+    resolver = GroupResolver()
     expected_ids: set[int] = set()
     for group in groups:
-        expected_ids |= resolve_group_member_ids(group)
+        expected_ids |= resolver.member_ids(group.pk)
 
     members = Member.objects.filter(id__in=expected_ids, deceased_date__isnull=True)
+    existing_by_mid = {
+        reg.member_id: reg for reg in reglist.registrations.filter(member_id__in=expected_ids)
+    }
+    to_create: list[Registration] = []
+    to_update: list[Registration] = []
     for m in members:
-        reg, created = Registration.objects.get_or_create(
-            reglist=reglist,
-            member=m,
-            defaults={
-                "status": RegistrationStatus.PENDING,
-                "expected": True,
-                "voice_part_snapshot": m.voice_part or "",
-            },
-        )
-        if not created and not reg.expected:
+        reg = existing_by_mid.get(m.pk)
+        if reg is None:
+            to_create.append(
+                Registration(
+                    reglist=reglist,
+                    member=m,
+                    status=RegistrationStatus.PENDING,
+                    expected=True,
+                    voice_part_snapshot=m.voice_part or "",
+                )
+            )
+        elif not reg.expected:
             reg.expected = True
             if not reg.voice_part_snapshot:
                 reg.voice_part_snapshot = m.voice_part or ""
-            reg.save(update_fields=["expected", "voice_part_snapshot"])
+            to_update.append(reg)
+
+    if to_create:
+        Registration.objects.bulk_create(to_create, ignore_conflicts=True)
+    if to_update:
+        Registration.objects.bulk_update(to_update, ["expected", "voice_part_snapshot"])
 
     # Clean up still-pending rows for removed target members; never delete answered rows.
     reglist.registrations.filter(
@@ -116,21 +162,33 @@ def snapshot_reglist_invitees(reglist: Reglist, groups: list[Group]) -> None:
     ).exclude(member_id__in=expected_ids).delete()
 
 
-def member_can_claim_slot(member: Member, slot: EventSlot) -> bool:
+def member_can_claim_slot(
+    member: Member,
+    slot: EventSlot,
+    *,
+    user_has_slot: bool | None = None,
+) -> bool:
     """Return True if member is eligible to claim an empty EventSlot.
 
-    Enforces strict own-voice-part matching and at most one slot per member per event.
+    Enforces active membership, strict own-voice-part matching, and at most one slot per event.
     """
     if slot.member_id is not None:
         return False
+    if member.membership_status != MembershipStatus.ACTIVE:
+        return False
     if not member.voice_part or member.voice_part != slot.voice_part:
         return False
+    if user_has_slot is not None:
+        return not user_has_slot
     if EventSlot.objects.filter(event_id=slot.event_id, member=member).exists():
         return False
     return True
 
 
-def pending_signups_for_member(member: Member) -> list[dict[str, object]]:
+def pending_signups_for_member(
+    member: Member,
+    resolver: GroupResolver | None = None,
+) -> list[dict[str, object]]:
     """Return upcoming visible events where member has a PENDING expected Registration."""
     now = timezone.now()
     regs = list(
@@ -145,10 +203,14 @@ def pending_signups_for_member(member: Member) -> list[dict[str, object]]:
         .prefetch_related("reglist__event__audience_groups")
         .order_by("reglist__deadline", "reglist__event__start_at")
     )
+    active_resolver = resolver or GroupResolver()
+    is_admin = can_manage_events(member, active_resolver)
     items: list[dict[str, object]] = []
     for reg in regs:
         event = reg.reglist.event
-        if event is None or not can_view_event(member, event):
+        if event is None or not can_view_event(
+            member, event, active_resolver, is_event_admin=is_admin
+        ):
             continue
         deadline_passed = bool(reg.reglist.deadline and now > reg.reglist.deadline)
         items.append(
@@ -163,9 +225,12 @@ def pending_signups_for_member(member: Member) -> list[dict[str, object]]:
     return items
 
 
-def open_slot_sjungningar_for_member(member: Member) -> list[dict[str, object]]:
+def open_slot_sjungningar_for_member(
+    member: Member,
+    resolver: GroupResolver | None = None,
+) -> list[dict[str, object]]:
     """Return upcoming slot-based Sjungning events with an open slot in member's voice_part."""
-    if not member.voice_part:
+    if not member.voice_part or member.membership_status != MembershipStatus.ACTIVE:
         return []
     now = timezone.now()
     qs = (
@@ -177,9 +242,11 @@ def open_slot_sjungningar_for_member(member: Member) -> list[dict[str, object]]:
         .prefetch_related("audience_groups", "slots")
         .order_by("start_at")
     )
+    active_resolver = resolver or GroupResolver()
+    is_admin = can_manage_events(member, active_resolver)
     items: list[dict[str, object]] = []
     for event in qs:
-        if not can_view_event(member, event):
+        if not can_view_event(member, event, active_resolver, is_event_admin=is_admin):
             continue
         slots = list(event.slots.all())
         if any(s.member_id == member.pk for s in slots):

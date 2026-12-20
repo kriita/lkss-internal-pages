@@ -44,14 +44,78 @@ from events.services import (
 )
 from events.views import _build_event_row, _parse_year_month
 from groups.models import Group, GroupKind
-from groups.services import resolve_group_member_ids, resolve_group_members
-from members.models import Member, VoicePart, generate_calendar_token
+from groups.services import (
+    GroupResolver,
+    get_request_resolver,
+    resolve_group_member_ids,
+    resolve_group_members,
+)
+from members.models import Member, MembershipStatus, VoicePart, generate_calendar_token
 
 router = Router(tags=["events"])
 
 
-def _serialize_reglist(reglist: Reglist, user: Member) -> ReglistDetailOut:
-    summary = reglist.voice_part_summary()
+def _serialize_reglist(
+    reglist: Reglist,
+    user: Member,
+    resolver: GroupResolver | None = None,
+) -> ReglistDetailOut:
+    registrations = list(
+        reglist.registrations.select_related("member", "replacing_member").order_by(
+            "member__last_name", "member__first_name"
+        )
+    )
+    summary: dict[str, dict[str, int]] = {
+        code: {"yes": 0, "no": 0, "maybe": 0, "unanswered": 0}
+        for code in (VoicePart.T1, VoicePart.T2, VoicePart.B1, VoicePart.B2, VoicePart.DIR, "other")
+    }
+    responded_ids: set[int] = set()
+    has_snapshotted = False
+    pending_expected_members: list[Member] = []
+
+    for reg in registrations:
+        vp = reg.voice_part_snapshot or reg.member.voice_part
+        bucket_key = vp if vp in summary else "other"
+        if reg.expected:
+            has_snapshotted = True
+        if reg.status == RegistrationStatus.PENDING:
+            if reg.expected and reg.member.deceased_date is None:
+                pending_expected_members.append(reg.member)
+                summary[bucket_key]["unanswered"] += 1
+        else:
+            responded_ids.add(reg.member_id)
+            if reg.status == RegistrationStatus.YES:
+                summary[bucket_key]["yes"] += 1
+            elif reg.status == RegistrationStatus.MAYBE:
+                summary[bucket_key]["maybe"] += 1
+            elif reg.status == RegistrationStatus.NO:
+                summary[bucket_key]["no"] += 1
+
+    target_groups = list(reglist.target_groups.select_related("group").all())
+    expected_targets = [t for t in target_groups if t.expected]
+    unanswered_members: list[Member] = []
+
+    if has_snapshotted:
+        unanswered_members = pending_expected_members
+    else:
+        expected_ids: set[int] = set()
+        for target in expected_targets:
+            expected_ids |= (
+                resolver.member_ids(target.group_id)
+                if resolver is not None
+                else resolve_group_member_ids(target.group)
+            )
+        unanswered_ids = expected_ids - responded_ids
+        if unanswered_ids:
+            unanswered_members = list(
+                Member.objects.filter(id__in=unanswered_ids, deceased_date__isnull=True).order_by(
+                    "last_name", "first_name"
+                )
+            )
+            for m in unanswered_members:
+                bucket_key = m.voice_part if m.voice_part in summary else "other"
+                summary[bucket_key]["unanswered"] += 1
+
     voice_rows: list[VoiceSummaryRowOut] = []
     for code, label in [
         (VoicePart.T1, "T1"),
@@ -89,24 +153,6 @@ def _serialize_reglist(reglist: Reglist, user: Member) -> ReglistDetailOut:
         for key in ("yes", "no", "maybe", "unanswered")
     }
 
-    registrations = list(
-        reglist.registrations.select_related("member", "replacing_member").order_by(
-            "member__last_name", "member__first_name"
-        )
-    )
-    responded_ids: set[int] = set()
-    has_snapshotted = False
-    pending_expected_members: list[Member] = []
-
-    for reg in registrations:
-        if reg.expected:
-            has_snapshotted = True
-        if reg.status == RegistrationStatus.PENDING:
-            if reg.expected and reg.member.deceased_date is None:
-                pending_expected_members.append(reg.member)
-        else:
-            responded_ids.add(reg.member_id)
-
     def to_row(reg: Registration) -> RegistrationRowOut:
         return RegistrationRowOut(
             id=reg.pk,
@@ -130,25 +176,9 @@ def _serialize_reglist(reglist: Reglist, user: Member) -> ReglistDetailOut:
 
     my_reg_obj = next((r for r in registrations if r.member_id == user.pk), None)
 
-    if has_snapshotted:
-        unanswered_members = pending_expected_members
-    else:
-        expected_ids: set[int] = set()
-        for target in reglist.target_groups.filter(expected=True).select_related("group"):
-            expected_ids |= resolve_group_member_ids(target.group)
-        unanswered_ids = expected_ids - responded_ids
-        unanswered_members = (
-            list(
-                Member.objects.filter(id__in=unanswered_ids, deceased_date__isnull=True).order_by(
-                    "last_name", "first_name"
-                )
-            )
-            if unanswered_ids
-            else []
-        )
-
     deadline_passed = bool(reglist.deadline and timezone.now() > reglist.deadline)
-    can_rsvp = (not deadline_passed) or can_manage_reglist(user, reglist)
+    can_manage = can_manage_reglist(user, reglist, resolver=resolver)
+    can_rsvp = (not deadline_passed) or can_manage
 
     return ReglistDetailOut(
         id=reglist.pk,
@@ -157,9 +187,8 @@ def _serialize_reglist(reglist: Reglist, user: Member) -> ReglistDetailOut:
         comment_label=reglist.comment_label or "Kommentar",
         deadline_passed=deadline_passed,
         can_rsvp=can_rsvp,
-        target_group_ids=list(
-            reglist.target_groups.filter(expected=True).values_list("group_id", flat=True)
-        ),
+        can_manage=can_manage,
+        target_group_ids=[t.group_id for t in expected_targets],
         my_registration=to_row(my_reg_obj) if my_reg_obj else None,
         voice_rows=voice_rows,
         totals=totals,
@@ -175,13 +204,18 @@ def _serialize_reglist(reglist: Reglist, user: Member) -> ReglistDetailOut:
     )
 
 
-def _serialize_slots(event: Event, user: Member) -> list[EventSlotOut]:
+def _serialize_slots(
+    event: Event,
+    user: Member,
+    resolver: GroupResolver | None = None,
+) -> list[EventSlotOut]:
     slots = list(
         event.slots.select_related("member", "expected_member").order_by(
             "sort_order", "voice_part", "pk"
         )
     )
-    can_admin = can_manage_events(user)
+    can_admin = can_manage_events(user, resolver=resolver)
+    user_has_slot = any(s.member_id == user.pk for s in slots)
     return [
         EventSlotOut(
             id=s.pk,
@@ -191,16 +225,25 @@ def _serialize_slots(event: Event, user: Member) -> list[EventSlotOut]:
             expected_member=serialize_member_brief(s.expected_member),
             is_substitute=s.is_substitute,
             note=s.note,
-            can_claim=member_can_claim_slot(user, s),
+            can_claim=member_can_claim_slot(user, s, user_has_slot=user_has_slot),
             can_unclaim=(s.member_id == user.pk) or (s.member_id is not None and can_admin),
         )
         for s in slots
     ]
 
 
-def _serialize_event_detail(event: Event, user: Member) -> EventDetailOut:
-    reglists = [_serialize_reglist(rl, user) for rl in event.reglists.order_by("pk")]
-    slots = _serialize_slots(event, user)
+def _serialize_event_detail(
+    event: Event,
+    user: Member,
+    resolver: GroupResolver | None = None,
+) -> EventDetailOut:
+    reglists = [
+        _serialize_reglist(rl, user, resolver=resolver)
+        for rl in event.reglists.select_related("admin_group")
+        .prefetch_related("target_groups__group")
+        .order_by("pk")
+    ]
+    slots = _serialize_slots(event, user, resolver=resolver)
     audience = list(event.audience_groups.all())
     return EventDetailOut(
         id=event.pk,
@@ -255,14 +298,15 @@ def list_events(
             "start_at"
         )
     elif tid == "tidigare":
-        qs = Event.objects.filter(start_at__lt=now).order_by("-start_at")
+        qs = Event.objects.filter(start_at__lt=now).order_by("-start_at")[:200]
     else:
         qs = Event.objects.filter(start_at__gte=now).order_by("start_at")
 
     if typ:
         qs = qs.filter(event_type__slug=typ)
 
-    events = visible_events_for_member(user, qs)
+    resolver = get_request_resolver(request)
+    events = visible_events_for_member(user, qs, resolver=resolver)
     event_ids = [e.pk for e in events]
 
     reglists_by_event: dict[int, Reglist] = {}
@@ -292,7 +336,9 @@ def list_events(
     for event in events:
         rl = reglists_by_event.get(event.pk)
         my_reg = my_regs_by_reglist.get(rl.pk) if rl else None
-        raw = _build_event_row(event, user, rl, my_reg, slots_by_event.get(event.pk, []), now)
+        raw = _build_event_row(
+            event, user, rl, my_reg, slots_by_event.get(event.pk, []), now, resolver=resolver
+        )
         if forvantade and not raw["is_expected"]:
             continue
         if obesvarade and not raw["is_unanswered"]:
@@ -505,14 +551,24 @@ def delete_event(request: HttpRequest, event_id: int) -> MessageOut:
 @router.post("/reglists/{reglist_id}/rsvp", response=ReglistDetailOut)
 def submit_rsvp(request: HttpRequest, reglist_id: int, payload: RsvpIn) -> ReglistDetailOut:
     user: Member = request.user  # type: ignore[assignment]
+    resolver = get_request_resolver(request)
     reglist = get_object_or_404(
-        Reglist.objects.select_related("event", "admin_group"), pk=reglist_id
+        Reglist.objects.select_related("event", "admin_group").prefetch_related(
+            "event__audience_groups", "target_groups__group"
+        ),
+        pk=reglist_id,
     )
-    if reglist.event is not None and not can_view_event(user, reglist.event):
-        raise HttpError(404, "Anmälningslistan hittades inte.")
+    can_admin = can_manage_reglist(user, reglist, resolver=resolver)
+    if reglist.event is not None:
+        if not can_view_event(user, reglist.event, resolver=resolver):
+            raise HttpError(404, "Anmälningslistan hittades inte.")
+        if reglist.event.end_at < timezone.now() and not can_admin:
+            raise HttpError(403, "Händelsen har redan ägt rum.")
+    elif not can_admin:
+        raise HttpError(403, "Endast administratörer kan ändra fristående listor.")
 
     deadline_passed = bool(reglist.deadline and timezone.now() > reglist.deadline)
-    if deadline_passed and not can_manage_reglist(user, reglist):
+    if deadline_passed and not can_admin:
         raise HttpError(403, "Sista anmälningsdag har passerat.")
 
     if payload.status not in {
@@ -531,7 +587,7 @@ def submit_rsvp(request: HttpRequest, reglist_id: int, payload: RsvpIn) -> Regli
             "voice_part_snapshot": user.voice_part or "",
         },
     )
-    return _serialize_reglist(reglist, user)
+    return _serialize_reglist(reglist, user, resolver=resolver)
 
 
 @router.post("/reglists/{reglist_id}/substitute/{member_id}", response=ReglistDetailOut)
@@ -541,11 +597,31 @@ def rsvp_substitute(
     member_id: int,
 ) -> ReglistDetailOut:
     user: Member = request.user  # type: ignore[assignment]
-    reglist = get_object_or_404(Reglist.objects.select_related("event"), pk=reglist_id)
-    if reglist.event is not None and not can_view_event(user, reglist.event):
-        raise HttpError(404, "Anmälningslistan hittades inte.")
+    resolver = get_request_resolver(request)
+    reglist = get_object_or_404(
+        Reglist.objects.select_related("event", "admin_group").prefetch_related(
+            "event__audience_groups", "target_groups__group"
+        ),
+        pk=reglist_id,
+    )
+    can_admin = can_manage_reglist(user, reglist, resolver=resolver)
+    if reglist.event is not None:
+        if not can_view_event(user, reglist.event, resolver=resolver):
+            raise HttpError(404, "Anmälningslistan hittades inte.")
+        if reglist.event.end_at < timezone.now() and not can_admin:
+            raise HttpError(403, "Händelsen har redan ägt rum.")
+
+    deadline_passed = bool(reglist.deadline and timezone.now() > reglist.deadline)
+    if deadline_passed and not can_admin:
+        raise HttpError(403, "Sista anmälningsdag har passerat.")
+
+    if user.membership_status != MembershipStatus.ACTIVE and not can_admin:
+        raise HttpError(403, "Endast aktiva medlemmar kan hoppa in som ersättare.")
 
     absent_member = get_object_or_404(Member, pk=member_id)
+    if absent_member.pk == user.pk:
+        raise HttpError(400, "Du kan inte ersätta dig själv.")
+
     absent_reg = Registration.objects.filter(
         reglist=reglist,
         member=absent_member,
@@ -557,6 +633,18 @@ def rsvp_substitute(
     if not user.voice_part or user.voice_part != absent_member.voice_part:
         raise HttpError(403, "Du kan bara hoppa in som ersättare i din egen stämma.")
 
+    already_replaced = (
+        Registration.objects.filter(
+            reglist=reglist,
+            replacing_member=absent_member,
+            status=RegistrationStatus.YES,
+        )
+        .exclude(member=user)
+        .exists()
+    )
+    if already_replaced:
+        raise HttpError(409, "Medlemmen har redan blivit ersatt av en annan sångare.")
+
     Registration.objects.update_or_create(
         reglist=reglist,
         member=user,
@@ -566,16 +654,24 @@ def rsvp_substitute(
             "voice_part_snapshot": user.voice_part or "",
         },
     )
-    return _serialize_reglist(reglist, user)
+    return _serialize_reglist(reglist, user, resolver=resolver)
 
 
 @router.post("/slots/{slot_id}/claim", response=list[EventSlotOut])
 def claim_slot(request: HttpRequest, slot_id: int) -> list[EventSlotOut]:
     user: Member = request.user  # type: ignore[assignment]
-    slot = get_object_or_404(EventSlot.objects.select_related("event"), pk=slot_id)
-    if not can_view_event(user, slot.event):
+    resolver = get_request_resolver(request)
+    slot = get_object_or_404(
+        EventSlot.objects.select_related("event").prefetch_related("event__audience_groups"),
+        pk=slot_id,
+    )
+    if not can_view_event(user, slot.event, resolver=resolver):
         raise HttpError(404, "Händelsen hittades inte.")
+    if slot.event.end_at < timezone.now() and not can_manage_events(user, resolver=resolver):
+        raise HttpError(403, "Händelsen har redan ägt rum.")
     if not member_can_claim_slot(user, slot):
+        if user.membership_status != MembershipStatus.ACTIVE:
+            raise HttpError(403, "Endast aktiva medlemmar kan ta stämplatser.")
         if slot.voice_part != user.voice_part:
             raise HttpError(
                 403,
@@ -585,27 +681,37 @@ def claim_slot(request: HttpRequest, slot_id: int) -> list[EventSlotOut]:
 
     try:
         with transaction.atomic():
-            slot.member = user
-            slot.claimed_at = timezone.now()
-            slot.save(update_fields=["member", "claimed_at"])
+            updated = EventSlot.objects.filter(pk=slot.pk, member__isnull=True).update(
+                member=user,
+                claimed_at=timezone.now(),
+            )
+            if updated == 0:
+                raise HttpError(409, "Platsen hanns precis tas av någon annan.")
     except IntegrityError as exc:
         raise HttpError(409, "Du har redan en plats på denna händelse.") from exc
 
-    return _serialize_slots(slot.event, user)
+    return _serialize_slots(slot.event, user, resolver=resolver)
 
 
 @router.post("/slots/{slot_id}/unclaim", response=list[EventSlotOut])
 def unclaim_slot(request: HttpRequest, slot_id: int) -> list[EventSlotOut]:
     user: Member = request.user  # type: ignore[assignment]
-    slot = get_object_or_404(EventSlot.objects.select_related("event"), pk=slot_id)
-    if not can_view_event(user, slot.event):
+    resolver = get_request_resolver(request)
+    slot = get_object_or_404(
+        EventSlot.objects.select_related("event").prefetch_related("event__audience_groups"),
+        pk=slot_id,
+    )
+    if not can_view_event(user, slot.event, resolver=resolver):
         raise HttpError(404, "Händelsen hittades inte.")
-    if slot.member_id != user.pk and not can_manage_events(user):
+    can_admin = can_manage_events(user, resolver=resolver)
+    if slot.member_id != user.pk and not can_admin:
         raise HttpError(403, "Du kan bara avanmäla dig från din egen plats.")
+    if slot.event.end_at < timezone.now() and not can_admin:
+        raise HttpError(403, "Händelsen har redan ägt rum.")
     slot.member = None
     slot.claimed_at = None
     slot.save(update_fields=["member", "claimed_at"])
-    return _serialize_slots(slot.event, user)
+    return _serialize_slots(slot.event, user, resolver=resolver)
 
 
 @router.post("/{event_id}/slots", response=list[EventSlotOut])

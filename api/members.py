@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
+from django.db.models import Prefetch
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -21,10 +23,11 @@ from api.schemas import (
     ProfileRoleOut,
     ProfileTourOut,
 )
-from events.models import EventSlot, RegistrationStatus
-from gallery.services import MAX_PORTRAIT_BYTES, validate_uploaded_image
+from events.models import Event, EventSlot, RegistrationStatus
+from events.services import can_manage_events, can_view_event
+from gallery.services import MAX_PORTRAIT_BYTES, sanitize_uploaded_image
 from groups.models import Group, GroupKind, GroupMembership
-from groups.services import resolve_group_members
+from groups.services import GroupResolver, get_request_resolver
 from members.models import Member
 from members.views import _directory_stats, _search_members, can_manage_members
 
@@ -49,9 +52,18 @@ def _to_directory_member(m: Member) -> DirectoryMemberOut:
     )
 
 
-def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
+def _serialize_profile(
+    member: Member,
+    viewer: Member,
+    resolver: GroupResolver | None = None,
+) -> MemberProfileOut:
+    active_resolver = resolver or GroupResolver()
     is_own = viewer.pk == member.pk
-    can_view_private = is_own or viewer.is_staff
+    can_view_strict_pii = is_own or viewer.is_staff
+    can_view_admin_meta = can_view_strict_pii or can_manage_members(
+        viewer, resolver=active_resolver
+    )
+    is_event_admin = can_manage_events(viewer, resolver=active_resolver)
     today = timezone.localdate()
     now = timezone.now()
 
@@ -68,12 +80,22 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
 
     tour_groups = list(
         Group.objects.filter(kind=GroupKind.TOUR, memberships__member=member)
-        .prefetch_related("tour_events")
+        .prefetch_related(
+            Prefetch(
+                "tour_events",
+                queryset=Event.objects.prefetch_related("audience_groups").order_by("-start_at"),
+            )
+        )
         .order_by("-year", "name")
     )
     tours = []
     for tg in tour_groups:
-        linked_ev = tg.tour_events.order_by("-start_at").first()
+        ev_candidates = [
+            ev
+            for ev in tg.tour_events.all()
+            if can_view_event(viewer, ev, active_resolver, is_event_admin=is_event_admin)
+        ]
+        linked_ev = ev_candidates[0] if ev_candidates else None
         tours.append(
             ProfileTourOut(
                 group_id=tg.pk,
@@ -100,8 +122,11 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
         for reg in member.registrations.filter(reglist__event__start_at__gte=now)
         .exclude(status=RegistrationStatus.PENDING)
         .select_related("reglist", "reglist__event")
-        .order_by("reglist__event__start_at")[:10]
-    ]
+        .prefetch_related("reglist__event__audience_groups")
+        .order_by("reglist__event__start_at")[:20]
+        if reg.reglist.event is None
+        or can_view_event(viewer, reg.reglist.event, active_resolver, is_event_admin=is_event_admin)
+    ][:10]
     upcoming_slots = [
         ProfileEventHistoryOut(
             event_id=slot.event_id,
@@ -111,8 +136,10 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
         )
         for slot in EventSlot.objects.filter(member=member, event__start_at__gte=now)
         .select_related("event")
-        .order_by("event__start_at")[:10]
-    ]
+        .prefetch_related("event__audience_groups")
+        .order_by("event__start_at")[:20]
+        if can_view_event(viewer, slot.event, active_resolver, is_event_admin=is_event_admin)
+    ][:10]
 
     past_regs = [
         ProfileEventHistoryOut(
@@ -124,8 +151,11 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
         for reg in member.registrations.filter(reglist__event__start_at__lt=now)
         .exclude(status=RegistrationStatus.PENDING)
         .select_related("reglist", "reglist__event")
-        .order_by("-reglist__event__start_at")[:10]
-    ]
+        .prefetch_related("reglist__event__audience_groups")
+        .order_by("-reglist__event__start_at")[:20]
+        if reg.reglist.event is None
+        or can_view_event(viewer, reg.reglist.event, active_resolver, is_event_admin=is_event_admin)
+    ][:10]
     past_slots = [
         ProfileEventHistoryOut(
             event_id=slot.event_id,
@@ -135,21 +165,23 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
         )
         for slot in EventSlot.objects.filter(member=member, event__start_at__lt=now)
         .select_related("event")
-        .order_by("-event__start_at")[:10]
-    ]
+        .prefetch_related("event__audience_groups")
+        .order_by("-event__start_at")[:20]
+        if can_view_event(viewer, slot.event, active_resolver, is_event_admin=is_event_admin)
+    ][:10]
 
     private_out = (
         MemberPrivateOut(
-            personal_number=member.personal_number,
+            personal_number=member.personal_number if can_view_strict_pii else "",
             musicum_card_type=member.musicum_card_type,
             musicum_card_type_display=member.get_musicum_card_type_display(),
             musicum_card_number=member.musicum_card_number,
             contact_method=member.contact_method,
             contact_method_display=member.get_contact_method_display(),
             receives_fracktuellt=member.receives_fracktuellt,
-            calendar_token=member.calendar_token,
+            calendar_token=member.calendar_token if can_view_strict_pii else "",
         )
-        if can_view_private
+        if can_view_admin_meta
         else None
     )
 
@@ -207,7 +239,8 @@ def _serialize_profile(member: Member, viewer: Member) -> MemberProfileOut:
 @router.get("/", response=DirectoryOut)
 def get_directory(request: HttpRequest, q: str = "") -> DirectoryOut:
     """Return Matrikel directory stats, sections, or search results."""
-    stats_raw = _directory_stats()
+    resolver = get_request_resolver(request)
+    stats_raw = _directory_stats(resolver=resolver)
     stats = DirectoryStatsOut(
         koren_count=int(stats_raw["koren_count"]),  # type: ignore[arg-type]
         aktiva_count=int(stats_raw["aktiva_count"]),  # type: ignore[arg-type]
@@ -222,8 +255,13 @@ def get_directory(request: HttpRequest, q: str = "") -> DirectoryOut:
     if cleaned_q:
         search_results = [_to_directory_member(m) for m in _search_members(cleaned_q)]
     else:
+        all_members = {m.pk: m for m in Member.objects.all().order_by("last_name", "first_name")}
         for group in Group.objects.filter(show_in_matrikel=True).order_by("sort_order", "name"):
-            group_members = list(resolve_group_members(group))
+            mids = resolver.member_ids(group.pk)
+            group_members = sorted(
+                (all_members[mid] for mid in mids if mid in all_members),
+                key=lambda m: (m.last_name, m.first_name),
+            )
             sections.append(
                 DirectorySectionOut(
                     title=group.name,
@@ -233,9 +271,7 @@ def get_directory(request: HttpRequest, q: str = "") -> DirectoryOut:
                     members=[_to_directory_member(m) for m in group_members],
                 )
             )
-        deceased = list(
-            Member.objects.filter(deceased_date__isnull=False).order_by("last_name", "first_name")
-        )
+        deceased = [m for m in all_members.values() if m.deceased_date is not None]
         if deceased:
             sections.append(
                 DirectorySectionOut(
@@ -287,8 +323,12 @@ def update_my_profile(request: HttpRequest, payload: MemberSelfUpdateIn) -> Memb
         "personal_number",
     ):
         setattr(user, field, getattr(payload, field))
+    try:
+        user.full_clean(exclude=["password"])
+    except DjangoValidationError as exc:
+        raise HttpError(400, "; ".join(exc.messages)) from exc
     user.save()
-    return _serialize_profile(user, user)
+    return _serialize_profile(user, user, resolver=get_request_resolver(request))
 
 
 @router.post("/me/photo", response=MemberProfileOut)
@@ -298,18 +338,22 @@ def upload_my_photo(
 ) -> MemberProfileOut:
     user: Member = request.user  # type: ignore[assignment]
     try:
-        validate_uploaded_image(file, MAX_PORTRAIT_BYTES)
+        clean_photo = sanitize_uploaded_image(file, MAX_PORTRAIT_BYTES, max_dimension=1200)
     except ValueError as exc:
         raise HttpError(400, str(exc)) from exc
-    user.photo = file  # type: ignore[assignment]
+    user.photo = clean_photo  # type: ignore[assignment]
     user.save(update_fields=["photo"])
-    return _serialize_profile(user, user)
+    return _serialize_profile(user, user, resolver=get_request_resolver(request))
 
 
 @router.get("/{member_id}", response=MemberProfileOut)
 def get_member_profile(request: HttpRequest, member_id: int) -> MemberProfileOut:
     member = get_object_or_404(Member, pk=member_id)
-    return _serialize_profile(member, request.user)  # type: ignore[arg-type]
+    return _serialize_profile(
+        member,
+        request.user,
+        resolver=get_request_resolver(request),  # type: ignore[arg-type]
+    )
 
 
 def _apply_member_admin_upsert(
@@ -340,7 +384,10 @@ def _apply_member_admin_upsert(
     if is_new and not member.password:
         member.set_unusable_password()
     try:
+        member.full_clean(exclude=["password"])
         member.save()
+    except DjangoValidationError as exc:
+        raise HttpError(400, "; ".join(exc.messages)) from exc
     except IntegrityError as exc:
         raise HttpError(400, "En medlem med den e-postadressen finns redan.") from exc
 
@@ -376,11 +423,14 @@ def admin_update_member(
     payload: MemberAdminUpsertIn,
 ) -> MemberProfileOut:
     user: Member = request.user  # type: ignore[assignment]
-    if not can_manage_members(user):
+    resolver = get_request_resolver(request)
+    if not can_manage_members(user, resolver=resolver):
         raise HttpError(403, "Du har inte behörighet att redigera medlemmar.")
     member = get_object_or_404(Member, pk=member_id)
+    if (member.is_superuser or member.is_staff) and not user.is_superuser:
+        raise HttpError(403, "Endast superadministratörer kan redigera systemadministratörer.")
     updated = _apply_member_admin_upsert(member, payload, is_new=False)
-    return _serialize_profile(updated, user)
+    return _serialize_profile(updated, user, resolver=resolver)
 
 
 @router.post("/{member_id}/photo", response=MemberProfileOut)
@@ -390,13 +440,16 @@ def admin_upload_member_photo(
     file: UploadedFile = File(...),  # noqa: B008
 ) -> MemberProfileOut:
     user: Member = request.user  # type: ignore[assignment]
-    if not can_manage_members(user):
+    resolver = get_request_resolver(request)
+    if not can_manage_members(user, resolver=resolver):
         raise HttpError(403, "Du har inte behörighet att ändra medlemmars porträtt.")
     member = get_object_or_404(Member, pk=member_id)
+    if (member.is_superuser or member.is_staff) and not user.is_superuser:
+        raise HttpError(403, "Endast superadministratörer kan redigera systemadministratörer.")
     try:
-        validate_uploaded_image(file, MAX_PORTRAIT_BYTES)
+        clean_photo = sanitize_uploaded_image(file, MAX_PORTRAIT_BYTES, max_dimension=1200)
     except ValueError as exc:
         raise HttpError(400, str(exc)) from exc
-    member.photo = file  # type: ignore[assignment]
+    member.photo = clean_photo  # type: ignore[assignment]
     member.save(update_fields=["photo"])
-    return _serialize_profile(member, user)
+    return _serialize_profile(member, user, resolver=resolver)

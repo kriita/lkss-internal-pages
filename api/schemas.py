@@ -210,6 +210,7 @@ class ReglistDetailOut(Schema):
     comment_label: str
     deadline_passed: bool
     can_rsvp: bool
+    can_manage: bool = False
     target_group_ids: list[int]
     my_registration: RegistrationRowOut | None = None
     voice_rows: list[VoiceSummaryRowOut]

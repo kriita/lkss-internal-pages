@@ -17,6 +17,7 @@ from events.services import (
     pending_signups_for_member,
     visible_events_for_member,
 )
+from groups.services import get_request_resolver
 from members.models import Member
 
 router = Router(tags=["home"])
@@ -26,9 +27,10 @@ router = Router(tags=["home"])
 def get_home(request: HttpRequest) -> HomeOut:
     """Return Startsida data: pending signups, open slot sjungningar, upcoming events, posts."""
     user: Member = request.user  # type: ignore[assignment]
+    resolver = get_request_resolver(request)
     now = timezone.now()
 
-    pending_raw = pending_signups_for_member(user)
+    pending_raw = pending_signups_for_member(user, resolver=resolver)
     pending_out = [
         PendingSignupOut(
             event_id=item["event"].pk,  # type: ignore[attr-defined]
@@ -42,7 +44,7 @@ def get_home(request: HttpRequest) -> HomeOut:
         for item in pending_raw
     ]
 
-    open_slots_raw = open_slot_sjungningar_for_member(user)
+    open_slots_raw = open_slot_sjungningar_for_member(user, resolver=resolver)
     open_slots_out = [
         OpenSlotSjungningOut(
             event_id=item["event"].pk,  # type: ignore[attr-defined]
@@ -57,8 +59,8 @@ def get_home(request: HttpRequest) -> HomeOut:
         for item in open_slots_raw
     ]
 
-    candidates = Event.objects.filter(start_at__gte=now).order_by("start_at")[:20]
-    visible_events = visible_events_for_member(user, candidates)[:6]
+    candidates = Event.objects.filter(start_at__gte=now).order_by("start_at")[:60]
+    visible_events = visible_events_for_member(user, candidates, resolver=resolver)[:6]
     visible_ids = [e.pk for e in visible_events]
 
     expected_event_ids: set[int] = set()

@@ -10,19 +10,21 @@ from config.csv_utils import csv_download_response
 from events.models import EventSlot, RegistrationStatus
 from groups.models import Group, GroupKind
 from groups.services import (
+    GroupResolver,
     member_in_group,
     resolve_group_members,
-    resolve_mailing_list_recipients,
 )
 from members.forms import MemberAdminForm, MemberSelfEditForm
 from members.models import Member, MembershipStatus, VoicePart
 
 
-def can_manage_members(member: Member) -> bool:
+def can_manage_members(member: Member, resolver: GroupResolver | None = None) -> bool:
     """Return True if member can create/edit members and export directory CSVs."""
-    return (
-        member.is_superuser or member.is_staff or member_in_group(member, "matrikeladministratorer")
-    )
+    if member.is_superuser or member.is_staff:
+        return True
+    if resolver is not None:
+        return resolver.member_in_slug(member.pk, "matrikeladministratorer")
+    return member_in_group(member, "matrikeladministratorer")
 
 
 def _search_members(query: str) -> QuerySet[Member]:
@@ -48,16 +50,22 @@ def _search_members(query: str) -> QuerySet[Member]:
     ).order_by("is_deceased_order", "last_name", "first_name")
 
 
-def _directory_stats() -> dict[str, object]:
+def _directory_stats(resolver: GroupResolver | None = None) -> dict[str, object]:
     """Compute choir and active counts for the Matrikel header."""
-    koren_group = Group.objects.filter(slug="koren").first()
-    if koren_group is not None:
-        koren_qs = resolve_group_members(koren_group)
+    active_resolver = resolver or GroupResolver()
+    koren_ids = active_resolver.member_ids_by_slug("koren")
+    if koren_ids:
+        koren_parts = [
+            str(active_resolver.living_members[mid]["voice_part"])
+            for mid in koren_ids
+            if mid in active_resolver.living_members
+        ]
     else:
-        koren_qs = Member.objects.filter(
-            deceased_date__isnull=True,
-            membership_status=MembershipStatus.ACTIVE,
-        )
+        koren_parts = [
+            str(m["voice_part"])
+            for m in active_resolver.living_members.values()
+            if m["membership_status"] == MembershipStatus.ACTIVE
+        ]
 
     voice_counts = {
         VoicePart.T1: 0,
@@ -67,24 +75,27 @@ def _directory_stats() -> dict[str, object]:
         VoicePart.DIR: 0,
     }
     koren_total = 0
-    for part in koren_qs.values_list("voice_part", flat=True):
+    for part in koren_parts:
         koren_total += 1
         if part in voice_counts:
             voice_counts[part] += 1
 
-    on_leave_count = Member.objects.filter(
-        deceased_date__isnull=True,
-        membership_status=MembershipStatus.ON_LEAVE,
-    ).count()
+    on_leave_count = sum(
+        1
+        for m in active_resolver.living_members.values()
+        if m["membership_status"] == MembershipStatus.ON_LEAVE
+    )
 
-    aktiva_group = Group.objects.filter(slug="aktiva").first()
-    if aktiva_group is not None:
-        aktiva_count = resolve_group_members(aktiva_group).count()
-    else:
-        aktiva_count = Member.objects.filter(
-            deceased_date__isnull=True,
-            membership_status__in=[MembershipStatus.ACTIVE, MembershipStatus.ON_LEAVE],
-        ).count()
+    aktiva_ids = active_resolver.member_ids_by_slug("aktiva")
+    aktiva_count = (
+        len(aktiva_ids)
+        if aktiva_ids
+        else sum(
+            1
+            for m in active_resolver.living_members.values()
+            if m["membership_status"] in (MembershipStatus.ACTIVE, MembershipStatus.ON_LEAVE)
+        )
+    )
 
     return {
         "koren_count": koren_total,
@@ -325,12 +336,13 @@ def export_members_csv_view(request: HttpRequest) -> HttpResponse:
 
 def export_google_groups_csv_view(request: HttpRequest) -> HttpResponse:
     """Export Google Groups bulk-import CSV for all groups with an email address."""
-    if not can_manage_members(request.user):
+    resolver = GroupResolver()
+    if not can_manage_members(request.user, resolver=resolver):  # type: ignore[arg-type]
         return HttpResponseForbidden("Du har inte behörighet att exportera Google Groups.")
 
     headers = ["Group Email [Required]", "Member Email", "Member Role"]
     rows = []
     for group in Group.objects.exclude(email_address="").order_by("sort_order", "name"):
-        for email in resolve_mailing_list_recipients(group.email_address):
+        for email in resolver.mailing_list_recipients(group.email_address):
             rows.append([group.email_address.lower(), email, "MEMBER"])
     return csv_download_response("lkss-google-groups-import.csv", headers, rows)

@@ -4,7 +4,8 @@ from django.http import HttpRequest, HttpResponse
 
 from config.csv_utils import csv_download_response
 from groups.models import Group, GroupMembership, Role, RoleAssignment
-from groups.services import resolve_group_members, resolve_mailing_list_recipients
+from groups.services import GroupResolver
+from members.models import Member
 
 
 @admin.action(description="Exportera lösta gruppmedlemmar till CSV")
@@ -13,10 +14,17 @@ def export_group_members_csv(
     request: HttpRequest,
     queryset: QuerySet[Group],
 ) -> HttpResponse:
+    resolver = GroupResolver()
+    all_members = {m.pk: m for m in Member.objects.all().order_by("last_name", "first_name")}
     headers = ["Grupp", "Typ", "Namn", "Stämma", "E-post", "Mobil"]
     rows = []
     for group in queryset.order_by("sort_order", "name"):
-        for member in resolve_group_members(group):
+        mids = resolver.member_ids(group.pk)
+        members_list = sorted(
+            (all_members[mid] for mid in mids if mid in all_members),
+            key=lambda m: (m.last_name, m.first_name),
+        )
+        for member in members_list:
             rows.append(
                 [
                     group.name,
@@ -36,12 +44,13 @@ def export_google_groups_csv(
     request: HttpRequest,
     queryset: QuerySet[Group],
 ) -> HttpResponse:
+    resolver = GroupResolver()
     headers = ["Group Email [Required]", "Member Email", "Member Type", "Member Role"]
     rows = []
     for group in queryset.order_by("sort_order", "name"):
         if not group.email_address:
             continue
-        for email in resolve_mailing_list_recipients(group.email_address):
+        for email in resolver.mailing_list_recipients(group.email_address):
             rows.append([group.email_address, email, "USER", "MEMBER"])
     return csv_download_response("lkss-google-groups.csv", headers, rows)
 

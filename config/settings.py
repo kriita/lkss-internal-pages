@@ -1,22 +1,43 @@
 """Django settings for LKSS Internwebb."""
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-key-do-not-use-in-prod")
+_RUNNING_TESTS = "pytest" in sys.modules or "test" in sys.argv
+_DEV_CLI_SAFE = (
+    len(sys.argv) > 1
+    and sys.argv[1] in {"check", "makemigrations", "collectstatic", "help"}
+    and "--deploy" not in sys.argv
+)
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in {"1", "true", "yes"}
+_DEV_INSECURE_KEY = "dev-insecure-key-do-not-use-in-prod"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", _DEV_INSECURE_KEY)
+if (
+    not DEBUG
+    and not _RUNNING_TESTS
+    and not _DEV_CLI_SAFE
+    and (not SECRET_KEY or SECRET_KEY == _DEV_INSECURE_KEY)
+):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be set to a strong secret when DJANGO_DEBUG=False."
+    )
 
 _raw_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "")
 ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(",") if h.strip()]
 if not ALLOWED_HOSTS and DEBUG:
     ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
+
+_raw_csrf_origins = os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _raw_csrf_origins.split(",") if o.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -119,18 +140,40 @@ ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "optional"
 ACCOUNT_ADAPTER = "members.adapters.NoSignupAccountAdapter"
 
-# django-axes: brute-force protection
+# django-axes: brute-force protection (pair ip+username so shared NAT/proxies don't lock all users)
+TRUSTED_PROXY_COUNT = int(os.environ.get("DJANGO_TRUSTED_PROXY_COUNT", "0" if DEBUG else "1"))
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.5
 AXES_RESET_ON_SUCCESS = True
-AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+AXES_LOCKOUT_PARAMETERS = [["ip_address", "username"]]
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+AXES_CLIENT_IP_CALLABLE = "config.security.axes_client_ip"
+AXES_LOCKOUT_CALLABLE = "config.security.axes_lockout_response"
 
-# Same-origin session & CSRF cookies for the React SPA
+# Same-origin session, CSRF & reverse-proxy TLS hardening
+_secure_cookies = os.environ.get("DJANGO_SECURE_COOKIES", str(not DEBUG)).lower() in {
+    "1",
+    "true",
+    "yes",
+}
+_ssl_redirect = os.environ.get("DJANGO_SSL_REDIRECT", str(not DEBUG)).lower() in {
+    "1",
+    "true",
+    "yes",
+}
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = _secure_cookies
+CSRF_COOKIE_SECURE = _secure_cookies
+SECURE_SSL_REDIRECT = _ssl_redirect
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
+SECURE_HSTS_SECONDS = 31536000 if (not DEBUG and SECURE_SSL_REDIRECT) else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(SECURE_HSTS_SECONDS)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
 
 # Locale & timezone
 LANGUAGE_CODE = "sv"

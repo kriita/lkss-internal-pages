@@ -18,7 +18,7 @@ from api.schemas import (
 )
 from api.serializers import serialize_member_brief
 from groups.models import Role, RoleAssignment
-from groups.services import build_positions_overview, can_manage_positions
+from groups.services import build_positions_overview, can_manage_positions, get_request_resolver
 from members.models import Member
 
 router = Router(tags=["positions"])
@@ -73,7 +73,7 @@ def get_positions(request: HttpRequest, only_vacant: bool = False) -> PositionsO
     user: Member = request.user  # type: ignore[assignment]
     candidates: list[Member] = (
         list(Member.objects.filter(deceased_date__isnull=True).order_by("last_name", "first_name"))
-        if can_manage_positions(user)
+        if can_manage_positions(user, resolver=get_request_resolver(request))
         else []
     )
     return PositionsOverviewOut(

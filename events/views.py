@@ -33,7 +33,7 @@ from events.services import (
     member_can_claim_slot,
     visible_events_for_member,
 )
-from groups.services import resolve_group_member_ids
+from groups.services import GroupResolver, resolve_group_member_ids
 from members.models import Member, VoicePart, generate_calendar_token
 
 
@@ -173,6 +173,7 @@ def _build_event_row(
     my_reg: Registration | None,
     event_slots: list[EventSlot],
     now: object,
+    resolver: GroupResolver | None = None,
 ) -> dict[str, object]:
     my_slot = next((s for s in event_slots if s.member_id == user.pk), None)
     claimable_slot = (
@@ -197,13 +198,20 @@ def _build_event_row(
         if my_reg is not None:
             is_expected = my_reg.expected or my_reg.status == RegistrationStatus.YES
             is_unanswered = my_reg.expected and my_reg.status == RegistrationStatus.PENDING
-        elif reglist.target_groups.filter(expected=True).exists():
-            # Legacy fallback before snapshotting
-            for target in reglist.target_groups.filter(expected=True).select_related("group"):
-                if user.pk in resolve_group_member_ids(target.group):
-                    is_expected = True
-                    is_unanswered = True
-                    break
+        else:
+            expected_targets = [t for t in reglist.target_groups.all() if t.expected]
+            if expected_targets:
+                # Legacy fallback before snapshotting (uses prefetched target_groups + resolver)
+                for target in expected_targets:
+                    target_ids = (
+                        resolver.member_ids(target.group_id)
+                        if resolver is not None
+                        else resolve_group_member_ids(target.group)
+                    )
+                    if user.pk in target_ids:
+                        is_expected = True
+                        is_unanswered = True
+                        break
 
     if event.signup_mode == SignupMode.SLOTS:
         if my_slot is not None:
@@ -849,6 +857,21 @@ def legacy_ical_feed_view(request: HttpRequest, legacy_id: int, token: str) -> H
     if member is None:
         raise Http404("Kalenderflöde hittades inte.")
     return _ical_response(member)
+
+
+def export_single_reglist_csv_view(request: HttpRequest, reglist_id: int) -> HttpResponse:
+    """Download UTF-8 BOM CSV for a single Reglist (for reglist/event admins)."""
+    from django.contrib import admin as django_admin
+
+    from events.admin import ReglistAdmin, export_reglist_csv
+
+    reglist = get_object_or_404(Reglist, pk=reglist_id)
+    user: Member = request.user  # type: ignore[assignment]
+    if not (can_manage_reglist(user, reglist) or can_manage_events(user)):
+        return HttpResponseForbidden("Du har inte behörighet att exportera anmälningslistan.")
+
+    rl_admin = ReglistAdmin(Reglist, django_admin.site)
+    return export_reglist_csv(rl_admin, request, Reglist.objects.filter(pk=reglist.pk))
 
 
 # Keep date import used for type hints / future extensions
