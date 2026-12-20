@@ -104,6 +104,9 @@ Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbma
 - **[Developer Documentation (`docs/development.md`)](docs/development.md)** — Architecture, models, permissions matrix, theming, testing, and deployment.
 - **[Architectural Decisions (`docs/decisions.md`)](docs/decisions.md)** — ADRs explaining key design choices.
 - **[Webbmästare Handoff (`docs/handoff.md`)](docs/handoff.md)** — Swedish operational handoff guide.
+- **[Deployment Plan (`docs/deployment-plan.md`)](docs/deployment-plan.md)** — Hosting comparison, security boundaries, & April 2027 go-live checklist.
+- **[Proxmox LXC Autodeployer (`deploy/proxmox/README.md`)](deploy/proxmox/README.md)** — Community-style LXC + WireGuard + NPM staging installer.
+- **[Google Groups Setup (`docs/google-groups-setup.md`)](docs/google-groups-setup.md)** — Automated `sync_google_groups` Admin SDK guide.
 - **[Mailhook Compatibility (`docs/mailhook-compatibility.md`)](docs/mailhook-compatibility.md)** — `@lkss.se` mailing list & Google Groups cutover notes.
 - **[TODO (`TODO.md`)](TODO.md)** — Deferred `legacyweb` features & deployment notes.
 - **[Backlog (`BACKLOG.md`)](BACKLOG.md)** — Features intentionally deferred to v2.

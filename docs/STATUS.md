@@ -38,17 +38,17 @@ LKSS Internwebb (`internt.lkss.se`) has completed its **full-stack v1 foundation
 
 See **[TODO.md](../TODO.md)** and **[BACKLOG.md](../BACKLOG.md)** for full details. Immediate priorities:
 
-1. **Pre-release LXC + VPN Staging (`deploy/` & `config/settings.py`):**
-   - Add `DJANGO_SECURE_COOKIES` (default `not DEBUG`) and `CSRF_TRUSTED_ORIGINS` env var support in `config/settings.py` for HTTP-over-VPN testing.
-   - Add sample `deploy/lkss.service` (`gunicorn`) and `deploy/Caddyfile` for Debian/Ubuntu LXC + PostgreSQL + WireGuard/Tailscale testing with `seed_dev` mock data.
+1. **Pre-release LXC + VPN Staging (`deploy/proxmox/` — Ready to Deploy!):**
+   - `DJANGO_SECURE_COOKIES`, `DJANGO_SSL_REDIRECT`, `DJANGO_TRUSTED_PROXY_COUNT`, and `DJANGO_CSRF_TRUSTED_ORIGINS` are now supported in `config/settings.py`.
+   - Proxmox community-style autodeployer scripts (`deploy/proxmox/create-lkss-lxc.sh` & `install-in-lxc.sh`) and `docs/deployment-plan.md` are ready to run on your Proxmox host behind WireGuard + NPM.
 2. **Choir Tester Feedback:**
    - Share staging LXC access with choir programmer friends using [README.md](../README.md) walkthrough and gather UX/feature feedback.
-3. **Google Groups Automated Sync:**
-   - Implement `sync_google_groups --dry-run` management command using Google Admin SDK + Service Account (alongside existing Google Groups CSV export) to replace AWS mail lists cleanly.
+3. **Google Groups Live Cutover:**
+   - `sync_google_groups --dry-run` is implemented (`groups/google_sync.py`); follow `docs/google-groups-setup.md` to create the GCP Service Account and test against `@lkss.se`.
 4. **Legacy MySQL Migration Dry-Run:**
    - Run `import_legacy_mysql <dump.sql.gz> --dry-run` locally against a real `legacyweb` MySQL dump (never commit the dump) to verify edge cases in legacy member/group/event rows.
 5. **Production Cutover & Django 6.2 LTS (April 2027):**
-   - Finalize production hosting (Railway / Hetzner / right-sized Heroku + Cloudflare R2) and upgrade `django>=6.2,<6.3` when Django 6.2 LTS ships.
+   - Follow `docs/deployment-plan.md` (Railway `europe-west4` or Hetzner CX22 + Cloudflare R2 + Resend) and upgrade `django>=6.2,<6.3` when Django 6.2 LTS ships.
 
 ---
 
