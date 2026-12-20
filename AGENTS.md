@@ -47,7 +47,12 @@ New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare
 - Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run python manage.py check`, `uv run python manage.py makemigrations --check --dry-run`, `uv run pytest`, and in `frontend/`: `pnpm run typecheck`, `pnpm run test`, `pnpm run build` before considering any slice done.
 - Document architectural decisions in `docs/decisions.md` and keep `docs/handoff.md` updated for the next *Webbmästare*.
 
-## 5. Strict Privacy (GDPR) & Secret Hygiene
+## 5. Workspace Skills (`.agents/skills/`)
+- **[`.agents/skills/lkss-verify/SKILL.md`](.agents/skills/lkss-verify/SKILL.md)** — Backend + frontend verification suite, Vite 8 build, and local dev server workflows.
+- **[`.agents/skills/lkss-testing/SKILL.md`](.agents/skills/lkss-testing/SKILL.md)** — `pytest`/`pytest-django` + `Vitest`/`Testing Library` conventions, GDPR/CSRF/Pillow assertions, and `setupTests.ts` shims.
+- **[`.agents/skills/lkss-frontend/SKILL.md`](.agents/skills/lkss-frontend/SKILL.md)** — MUI v9 (`cssVariables`, `colorSchemes`, `slotProps`, native `Grid`, `sx`-only layout props, `useFlexGap`), React Router v8 (`"react-router"`), and single-origin CSRF API client rules.
+
+## 6. Strict Privacy (GDPR) & Secret Hygiene
 - **Never commit real member data (PII)** — no SQL dumps, real names, emails, phone numbers, or *personnummer* in Git or test fixtures. Use synthetic `@lkss.test` data (`factory_boy` / `Faker('sv_SE')`) for dev and tests.
 - **Never commit secrets:** `.env`, AWS keys, Resend keys, Heroku tokens, or `SECRET_KEY` must stay gitignored; maintain `.env.example` with placeholders.
 - **Never run commands against production Heroku/AWS** without explicit user confirmation.

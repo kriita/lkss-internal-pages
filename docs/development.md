@@ -23,7 +23,7 @@ For visual system & ERD diagrams, see **[Architecture Overview (`docs/architectu
 lkss-internal-pages/
 ├── api/                         # Django Ninja typed JSON API (/api/auth, /home, /events, /positions, /members, /gallery)
 ├── config/                      # Django settings, ApiAwareLoginRequiredMiddleware, root urls.py (SPA catch-all + /healthz/), csv_utils.py
-├── frontend/                    # React 19 + TypeScript + MUI v6 + Vite + Vitest SPA
+├── frontend/                    # React 19 + TypeScript 7 + MUI v9 + React Router v8 + Vite 8 + Vitest 5 SPA
 ├── members/                     # Member AUTH_USER_MODEL, directory/search helpers, CSV & Google Groups exports
 ├── groups/                      # Role, time-bounded RoleAssignment, Group (SystemRule + additive derivation), /poster/ builder
 ├── events/                      # EventType, Event, Reglist, Registration, EventSlot, Announcement, .ics feed
@@ -71,6 +71,9 @@ lkss-internal-pages/
   - `is_substitute` is `True` when `member` != `expected_member`, displaying `(ersätter <FirstName>)`.
 - **`Announcement`**: Bulletin-board posts on `/` (`title`, `body`, `is_pinned`, `author`).
 
+### `gallery`
+- **`PhotoAlbum`** & **`Photo`**: Event/tour-linked photo albums with `cover_photo`, multi-photo upload, and `gallery.services.validate_uploaded_image` (Pillow verification + size limits for portraits and album photos).
+
 ---
 
 ## 4. Permissions & Authorization Matrix
@@ -83,22 +86,19 @@ Inline `✎` and `+ Ny ...` controls replace a separate `/hantera` route. Raw Dj
 | Edit RSVP past deadline | `events.services.can_manage_reglist` | `is_superuser`, `is_staff`, `anmalningslisteadm`, or `reglist.admin_group` |
 | Create / edit / pin / delete `Announcement`s | `events.services.can_manage_announcements` | `is_superuser`, `is_staff`, `styrelse`, `verkstallande-utskott`, `webbgrupp` |
 | Assign / end mandates on `/poster/` | `groups.services.can_manage_positions` | `is_superuser`, `is_staff`, `styrelse`, `valberedning`, `webbgrupp` |
-| Create / edit members & export CSVs on `/matrikel/` | `members.views.can_manage_members` | `is_superuser`, `is_staff`, `matrikeladministratorer` |
+| Create / edit members & export CSVs on `/matrikel` | `members.views.can_manage_members` | `is_superuser`, `is_staff`, `matrikeladministratorer` |
+| Create / edit / delete photo albums | `gallery.services.can_manage_gallery` | `is_superuser`, `is_staff`, `webbgrupp`, `pmg` |
 | View GDPR private profile fields | `is_own_profile or request.user.is_staff` | Member themselves or `is_staff` |
 
 ---
 
-## 5. Frontend, Theming & HTMX Conventions
+## 5. Frontend, MUI v9 Theming & API Security Conventions
 
-- **Theme ("Konserthus & Frack"):** Defined in `assets/css/input.css` using Tailwind CSS v4 `@theme`, `@custom-variant dark (&:where(.dark, .dark *));`, and `.lkss-*` component classes (`.lkss-card`, `.lkss-surface`, `.lkss-btn-primary`, `.lkss-btn-secondary`, `.lkss-btn-gold`, `.lkss-input`, `.lkss-badge-*`).
-- **Dark Mode:** `templates/base.html` reads `localStorage.getItem("lkss-theme")` (falling back to `prefers-color-scheme: dark`) in `<head>` before first paint and toggles `.dark` on `<html>`.
-- **Tailwind CLI Build:**
-  - Online / normal dev: `uv run python manage.py tailwind build` or `uv run python manage.py tailwind runserver`.
-  - Offline (when `django-tailwind-cli` cannot check GitHub for newer releases): run the cached binary directly, e.g. on Windows:
-    ```powershell
-    .\.django_tailwind_cli\tailwindcss-windows-x64-4.3.5.exe -i assets\css\input.css -o static\css\output.css
-    ```
-- **HTMX:** `hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'` is set on `<body>` in `templates/base.html`. Partial views check `request.htmx` and return fragment templates (without `<html>`).
+- **Theme ("Konserthus & Frack"):** Defined in `frontend/src/theme.ts` using MUI v9 `cssVariables: { colorSchemeSelector: "data-mui-color-scheme" }`, `colorSchemes: { light, dark }`, and `theme.applyStyles("dark", ...)`.
+- **Zero-FOUC Light / Dark / System Mode:** `frontend/index.html` sets `data-mui-color-scheme` synchronously in `<head>` before first paint; `ThemeModeProvider` wraps `<ThemeProvider theme={lkssTheme} defaultMode="system" noSsr disableTransitionOnChange>` and `AppShell.tsx` exposes a *Ljust läge / Mörkt läge / Följ systemet* switcher via `useColorScheme()`.
+- **MUI v9 & React Router v8 APIs:** Use native `Grid` (not `Grid2`), `slotProps` (not `InputProps`/`InputLabelProps`/`primaryTypographyProps`/`ModalProps`), `sx={{ ... }}` for all layout/system props on `Stack`/`Typography`/`Grid`/`Box`, `useFlexGap` on wrapping `Stack` rows, and `"react-router"` (not `"react-router-dom"`).
+- **Build & Dev Proxy:** `pnpm run build` compiles the SPA into `static/spa/` (served by Django/WhiteNoise). During active frontend work, `pnpm dev` runs Vite 8 on `:5173` and proxies `/api`, `/media`, `/admin`, and `.ics`/CSV routes to Django on `:8000`.
+- **Single-Origin Session & CSRF Security:** `frontend/src/api/client.ts` (`apiRequest`) sends `credentials: "same-origin"` and `X-CSRFToken` from the `csrftoken` cookie on state-changing requests. No JWTs in `localStorage`. `ApiAwareLoginRequiredMiddleware` returns `401` JSON on unauthenticated `/api/` requests.
 
 ---
 
@@ -119,14 +119,21 @@ Inline `✎` and `+ Ny ...` controls replace a separate `/hantera` route. Raw Dj
 All checks must pass before committing:
 
 ```bash
+# Backend
 uv run ruff check .
 uv run ruff format --check .
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run pytest -v
+
+# Frontend (in frontend/)
+pnpm run typecheck
+pnpm run test
+pnpm run build
 ```
 
-- Tests live per app (`members/tests/`, `groups/tests/`, `events/tests/`, `migration/tests/`) using `pytest-django` and `factory_boy` (`members/tests/factories.py`).
+- Backend tests live in `api/tests/` and per app (`members/tests/`, `groups/tests/`, `events/tests/`, `migration/tests/`) using `pytest-django` and `factory_boy` (`members/tests/factories.py`).
+- Frontend tests live in `frontend/src/__tests__/` using `vitest` 5, `@testing-library/react`, and `jsdom` 31.
 - `conftest.py` sets `STORAGES["staticfiles"]` to `StaticFilesStorage` during tests so `DEBUG=False` tests don't require a manifest file.
 - Never put real PII in tests or fixtures; use `@lkss.test`.
 
@@ -137,6 +144,7 @@ uv run pytest -v
 - `Procfile`:
   - `release: python manage.py migrate --noinput`
   - `web: gunicorn config.wsgi --log-file -`
+- **Frontend build on Heroku:** Configure the `heroku/nodejs` buildpack before `heroku/python` (or build `frontend/` into `static/spa/` during the build step) so `collectstatic` picks up the compiled SPA bundle.
 - Required production environment variables (see `.env.example`):
   - `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`
   - `DATABASE_URL`, `DB_SSL_REQUIRE=True`

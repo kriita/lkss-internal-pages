@@ -8,6 +8,8 @@ A high-level guide to how **LKSS Internwebb** (`internt.lkss.se`) is structured,
 
 ![LKSS Internwebb App Architecture](images/app-architecture.png)
 
+> *Note:* The Excalidraw PNGs in `docs/images/` were generated before the ADR-009/010 SPA + `gallery` cutover; the text below describes the current architecture.
+
 ### Request Pipeline & Single-Origin SPA Structure
 LKSS Internwebb is a **single-origin Django 6.1 + Django Ninja API** serving a **React 19 + TypeScript 7 + MUI v9 + React Router v8** SPA (`frontend/`, built with Vite 8 into `static/spa/`):
 
@@ -58,10 +60,14 @@ LKSS Internwebb is a **single-origin Django 6.1 + Django Ninja API** serving a *
    - A DB unique constraint (`unique_member_per_event_slot`) ensures a singer holds at most one slot per event, and `member_can_claim_slot()` enforces strict own-`voice_part` matching in v1.
    - When `member` differs from `expected_member` (e.g. a substitute taking a *brödsjungning* spot), the UI renders `(ersätter <FirstName>)`.
 
+5. **Photo Gallery (`gallery`) & Image Validation:**
+   - `PhotoAlbum` (optionally linked to an `Event` or `GroupKind.TOUR`) + `Photo` (`uploaded_by`, `cover_photo`) are served via `/api/gallery/*`.
+   - `validate_uploaded_image()` verifies uploaded portraits and album photos with Pillow and enforces size limits before storage.
+
 ---
 
 ## 3. Key Runtime Flows
 
-- **HTMX Partial Updates:** `templates/base.html` attaches the CSRF token globally via `hx-headers` on `<body>`. Interactive controls on Startsida (`Obesvarade anmälningar`), Kalendarium (`Anmäl`/`Avanmäl`, filters, `Månadskalender`), Poster (`✎` assign/end mandate), and Matrikel (live search) swap only their target partial.
+- **Typed JSON API & Single-Origin Session/CSRF Flow:** The React 19 + MUI v9 SPA (`frontend/`, built into `static/spa/`) communicates exclusively with Django Ninja (`/api/*`) on the same origin using `HttpOnly` session cookies (`SameSite=Lax`, `Secure` in prod) and `X-CSRFToken` headers. `ApiAwareLoginRequiredMiddleware` returns `401` JSON on unauthenticated `/api/` requests while serving the SPA shell on browser routes.
 - **Per-User `.ics` Calendar Feed:** `GET /kalender/prenumerera/<token>/lkss.ics` (and legacy `GET /icalendar.php/<legacy_id>/<token>/lkss.ics`) authenticates by `Member.calendar_token` (with `@login_not_required`), filters to visible events, and includes the member's `EventSlot` or `Registration` status in the `VEVENT` description.
 - **Legacy MySQL Migration:** `import_legacy_mysql` parses `.sql`/`.sql.gz` dumps in Python without needing a MySQL server, preserves `legacy_id` and `calendar_token`, and never imports legacy SHA1 password hashes.

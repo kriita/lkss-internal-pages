@@ -63,10 +63,10 @@ All seeded accounts use the password **`devpass123`**:
 Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbmaster@lkss.test`** to compare admin controls:
 
 1. **Startsida (`/`):**
-   - **Obesvarade anmälningar:** Shows unanswered expected events at the top with one-click HTMX **`Anmäl`** / **`Avanmäl`** buttons. Notice how >5 pending items collapse cleanly into *"Visa alla X obesvarade"* so Nolle-P weeks don't flood the page.
+   - **Obesvarade anmälningar:** Shows unanswered expected events at the top with one-click **`Anmäl`** / **`Avanmäl`** buttons. Notice how >5 pending items collapse cleanly into *"Visa alla X obesvarade"* so Nolle-P weeks don't flood the page.
    - **Open *Sjungning* slots:** Below pending RSVPs, see upcoming *Sjungningar* with open **`T1`** slots you can claim in one click.
    - **Kommande händelser & Anslagstavla:** Expected events are highlighted; pinned/recent announcements sit alongside.
-   - **Light / Dark Mode:** Toggle `☾` / `☀` in the top-right navbar (*Konserthus & Frack* theme).
+   - **Light / Dark / System Mode:** Use the theme menu in the top-right AppBar (*Ljust läge / Mörkt läge / Följ systemet*, *Konserthus & Frack* palette).
 
 2. **Kalendarium (`/kalender/`):**
    - **Filters:** Filter by `Kommande` / `Tidigare`, `Endast förväntade`, `Obesvarade`, and category (`Rep`, `Sjungning`, `Fest`, `Resa`, `Övrigt`).
@@ -74,17 +74,18 @@ Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbma
    - **VVP-style *Sjungning* Slots:** Open any *Nolle-P-sjungning* or *Brödsjungning*. Try clicking **`Anmäl`** on a `T1` slot vs. a `B2` slot (strict own-`voice_part` matching is enforced in v1). Look at the *Brödsjungning* to see the **`(ersätter ...)`** substitute indicator.
    - **Calendar Subscription:** Expand *"Prenumerera i din kalender (.ics)"* for the per-user RFC 5545 `.ics` feed.
 
-3. **Poster (`/poster/`):**
+3. **Poster (`/poster`):**
    - View the choir's organs and positions per *Arbetsordning 2027*, filter by `Endast vakanta`, and notice the calm gray **`Vakant`** pills.
-   - Log in as `webbmaster@lkss.test` and click **`✎`** on any role to assign a member or end a mandate inline via HTMX.
+   - Log in as `webbmaster@lkss.test` and click **`✎`** on any role to assign a member or end a mandate inline.
 
 4. **Matrikel (`/matrikel`) & Profiles (`/medlemmar/<id>`):**
    - Try live search (`t1`, `Uppsala`, names, nicknames), collapsible voice-part sections, and the **`Lista` / `Porträtt`** view toggle.
    - Open a member profile to see the Kjamiz-inspired layout, Swish button, and **Resor & turnéer** pills linking directly to `Resa` events (e.g. `Uppsalaturné 2027 →`).
-5. **Fotogalleri (`/fotogalleri`):**
-   - Browse seeded photo albums, open an album's Lightbox, or upload new photos.
    - Notice the GDPR *"Privat & administrativ info"* box is visible only on your own profile or to staff.
    - As `webbmaster@lkss.test`, try **`+ Ny medlem`**, **`✎ Redigera medlem`**, **`Exportera CSV`**, and **`Exportera Google Groups-CSV`**.
+
+5. **Fotogalleri (`/fotogalleri`):**
+   - Browse seeded photo albums, open an album's Lightbox, or upload new photos.
 
 ---
 
@@ -104,4 +105,5 @@ Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbma
 - **[Architectural Decisions (`docs/decisions.md`)](docs/decisions.md)** — ADRs explaining key design choices.
 - **[Webbmästare Handoff (`docs/handoff.md`)](docs/handoff.md)** — Swedish operational handoff guide.
 - **[Mailhook Compatibility (`docs/mailhook-compatibility.md`)](docs/mailhook-compatibility.md)** — `@lkss.se` mailing list & Google Groups cutover notes.
+- **[TODO (`TODO.md`)](TODO.md)** — Deferred `legacyweb` features & deployment notes.
 - **[Backlog (`BACKLOG.md`)](BACKLOG.md)** — Features intentionally deferred to v2.

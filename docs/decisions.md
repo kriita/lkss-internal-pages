@@ -23,7 +23,7 @@ Detta dokument loggar centrala teknik- och designbeslut för LKSS Internwebb så
   - `Saknar avtalskör` / `Inaktiva i avtalskörer` → löses av hjälpfunktioner i `groups/services.py`.
   Alla övriga härledda grupper (`Styrelse`, `Stämledare`, `Webbgrupp`, `Musikutskott`, etc.) blir enkla additiva unioner utan risk för buggiga regelordningar.
 
-## ADR-005: `django-tailwind-cli` i stället för Node.js/npm
+## ADR-005: `django-tailwind-cli` i stället för Node.js/npm *(Ersatt av ADR-009)*
 - **Beslut:** Använd `django-tailwind-cli` (officiell fristående Tailwind v4-binär).
 - **Varför:** Ingen `node_modules` eller `package.json` att underhålla. Om man ändå vill byta till npm senare krävs inga malländringar eftersom HTML-mallarna bara använder vanliga Tailwind-klasser.
 
