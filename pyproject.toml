@@ -12,10 +12,12 @@ dependencies = [
     "django-axes>=9.1.0",
     "django-ninja>=1.8.0",
     "django-storages[s3]>=1.14",
+    "google-auth>=2.63.7",
     "gunicorn>=23.0",
     "pillow>=11.0",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
+    "requests>=2.34.2",
     "whitenoise>=6.8",
 ]
 
