@@ -1,0 +1,31 @@
+# LKSS Internwebb — TODO & Deferred Features
+
+This file tracks features from `legacyweb` and v2 ideas that were intentionally **deferred** from the React + MUI + Django Ninja v1 cutover so we can ship a clean, testable release first.
+
+## Deferred from `legacyweb`
+
+1. **Dokument / Wiki pages (`legacyweb/dokument/`):**
+   - Editable internal markdown/HTML knowledge-base pages (stadgar, arbetsordningar, sångarinstruktioner, traditioner) with role-based edit permissions and revision history.
+2. **Group pages (`legacyweb/grupp/`):**
+   - Dedicated per-group landing pages (beyond the Poster / organ overview) where each committee (*utskott*, *klubbmasteri*, *PMG*, etc.) can maintain its own info text, links, and member roster.
+3. **Group email broadcasts (`legacyweb/utskick.php`):**
+   - Web UI for sending targeted emails to a derived/manual group or event reglist via Resend (`django-anymail`) with reply-to and attachment support (note: `@lkss.se` mailing lists themselves are moving to Google Workspace / Google Groups).
+4. **File archive & Google Shared Drive (`legacyweb/filestore/`):**
+   - Browse/link sheet music (*noter*), meeting minutes (*protokoll*), and shared choir documents stored in Google Workspace Shared Drives rather than Heroku/S3.
+
+## v2 Roadmap (from `BACKLOG.md` & choir feedback)
+
+1. **Dual-voice-part slot eligibility:**
+   - Allow designated singers (e.g. T1+T2) to claim *Sjungning* slots in multiple voice parts via an explicit member capability field.
+2. **Split *Sjungningar* vs. general events:**
+   - Optional separate overview/tab for commercial/gig *Sjungningar* if the choir prefers them separated from rehearsals and parties.
+3. **VVP-style Matrikel extras:**
+   - *Utmärkelser* (medals/awards), *Citatbok* (quote book), and attendance/singing statistics.
+4. **Google Workspace automation & OAuth:**
+   - Automated Google Groups Directory API sync (beyond CSV bulk export) and optional `@lkss.se` Google OAuth login.
+
+## Deployment & Operations
+
+1. **Heroku multi-buildpack (`heroku/nodejs` + `heroku/python`):**
+   - Add `heroku/nodejs` before `heroku/python` (or commit/stage `static/spa/` during release) so `pnpm --dir frontend run build` outputs `static/spa/` before `manage.py collectstatic` runs in `Procfile` / release phase.
+   - Ensure `AWS_STORAGE_BUCKET_NAME` (S3/R2) is configured in production for portrait photos and `gallery` album photos (Heroku filesystem is ephemeral).

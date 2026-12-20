@@ -8,12 +8,11 @@ For visual system & ERD diagrams, see **[Architecture Overview (`docs/architectu
 
 ## 1. Tech Stack & Architecture
 
-- **Runtime & Framework:** Python **3.15** + **Django 6.1** (server-rendered templates; targeting **Django 6.2 LTS** in April 2027).
-- **Package Manager:** `uv` (`pyproject.toml` + `uv.lock`).
-- **Frontend:** Server-rendered Django templates + **HTMX** (`django-htmx`) + **Tailwind CSS v4** (`django-tailwind-cli`, no Node.js/npm).
-- **Database:** PostgreSQL in production & Docker dev (`compose.yaml`); automatic SQLite (`db.sqlite3`) fallback when `DATABASE_URL` is unset.
-- **Auth & Security:** `django-allauth` (email + password, Argon2 hashers, closed public signup via `members.adapters.NoSignupAccountAdapter`), `django-axes` brute-force protection, and Django `LoginRequiredMiddleware` (all routes require login unless decorated with `@login_not_required`).
-- **Storage & Email:** AWS S3 / R2 (`django-storages`) for portrait uploads (local `./media/` in dev); Resend (`django-anymail`) for transactional email (console backend in dev).
+- **Runtime & Framework:** Python **3.15** + **Django 6.1** + **Django Ninja** (`/api/`, OpenAPI docs at `/api/docs` when `DEBUG=True`; targeting **Django 6.2 LTS** in April 2027).
+- **Package Managers:** `uv` (`pyproject.toml` + `uv.lock`) and `pnpm` (`frontend/package.json`).
+- **Frontend:** **React 19 + TypeScript + Material UI (MUI v6)** SPA built with Vite into `static/spa/` and served by Django / WhiteNoise (same origin).
+- **Auth & Security:** Same-origin **Django session cookies** (`HttpOnly`, `SameSite=Lax`, `Secure` in prod) + Django CSRF (`X-CSRFToken`), `django-allauth` password reset, `django-axes` brute-force protection, and `ApiAwareLoginRequiredMiddleware` (returns `401` JSON on `/api/`).
+- **Storage & Email:** AWS S3 / R2 (`django-storages`) for portrait and `gallery` uploads (local `./media/` in dev); Resend (`django-anymail`) for transactional email (console backend in dev).
 - **Deployment:** Heroku (`Procfile` with `release: python manage.py migrate --noinput`, `gunicorn config.wsgi`, `whitenoise`, `dj-database-url`).
 
 ---
@@ -22,15 +21,18 @@ For visual system & ERD diagrams, see **[Architecture Overview (`docs/architectu
 
 ```text
 lkss-internal-pages/
-├── assets/css/input.css         # Tailwind CSS v4 source ("Konserthus & Frack" theme)
-├── config/                      # Django project settings, root urls.py (home_view, /healthz/), csv_utils.py
-├── members/                     # Member AUTH_USER_MODEL, Matrikel directory, Kjamiz profiles, inline member CRUD/CSV
-├── groups/                      # Role, time-bounded RoleAssignment, Group (SystemRule + additive derivation), /poster/
+├── api/                         # Django Ninja typed JSON API (/api/auth, /home, /events, /positions, /members, /gallery)
+├── config/                      # Django settings, ApiAwareLoginRequiredMiddleware, root urls.py (SPA catch-all + /healthz/), csv_utils.py
+├── frontend/                    # React 19 + TypeScript + MUI v6 + Vite + Vitest SPA
+├── members/                     # Member AUTH_USER_MODEL, directory/search helpers, CSV & Google Groups exports
+├── groups/                      # Role, time-bounded RoleAssignment, Group (SystemRule + additive derivation), /poster/ builder
 ├── events/                      # EventType, Event, Reglist, Registration, EventSlot, Announcement, .ics feed
-├── migration/                   # Management commands: seed_dev (synthetic data) & import_legacy_mysql
-├── templates/                   # Base layout, home.html, styled allauth/account templates
-├── static/images/               # Static assets (lkss_logo_white.png; css/output.css is gitignored)
-├── docs/                        # development.md, decisions.md, handoff.md, mailhook-compatibility.md
+├── gallery/                     # PhotoAlbum, Photo, Pillow image validation
+├── migration/                   # Management commands: seed_dev (synthetic data + PNGs) & import_legacy_mysql
+├── templates/                   # Minimal base.html + styled allauth password-reset templates
+├── static/                      # images/ (lkss_logo_white.png) and gitignored spa/ Vite build output
+├── docs/                        # development.md, architecture.md, decisions.md, handoff.md, mailhook-compatibility.md
+├── TODO.md                      # Deferred legacyweb & v2 features
 ├── compose.yaml                 # Local PostgreSQL 17 service
 ├── Procfile                     # Heroku release + web processes
 └── pyproject.toml               # Dependencies, ruff config, pytest-django config

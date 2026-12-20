@@ -8,22 +8,24 @@ A high-level guide to how **LKSS Internwebb** (`internt.lkss.se`) is structured,
 
 ![LKSS Internwebb App Architecture](images/app-architecture.png)
 
-### Request Pipeline & Monolith Structure
-LKSS Internwebb is a **server-rendered Django 6.1 monolith** enhanced with **HTMX** and **Tailwind CSS v4** (no separate SPA/API build pipeline):
+### Request Pipeline & Single-Origin SPA Structure
+LKSS Internwebb is a **single-origin Django 6.1 + Django Ninja API** serving a **React 19 + TypeScript + MUI v6** SPA (`frontend/`, built into `static/spa/`):
 
 1. **Ingress & Static Assets (`Gunicorn` + `WhiteNoise`):**
    - `Procfile` runs `release: python manage.py migrate --noinput` and serves `config.wsgi` via `gunicorn`.
-   - `WhiteNoise` serves compiled static files (including `static/css/output.css` and `static/images/lkss_logo_white.png`).
-2. **Middleware Stack (`config/settings.py`):**
-   - `LoginRequiredMiddleware` enforces a strict login wall on every route unless explicitly opted out (`@login_not_required` on `/healthz/`, `.ics` feeds, and auth routes).
-   - `allauth.account.middleware.AccountMiddleware` handles email+password login and password-reset flows (public signup is closed via `NoSignupAccountAdapter`).
-   - `django_htmx.middleware.HtmxMiddleware` attaches `request.htmx` so views can return lightweight HTML partials on HTMX requests.
+   - `WhiteNoise` serves compiled static files (including `static/spa/` and `static/images/lkss_logo_white.png`).
+2. **Middleware Stack & Security (`config/settings.py`):**
+   - `ApiAwareLoginRequiredMiddleware` returns `401` JSON for unauthenticated `/api/` requests while allowing the SPA shell and `@login_not_required` endpoints (`/healthz/`, `.ics` feeds, `/accounts/reset/...`) to load.
+   - Same-origin **Django session cookies** (`HttpOnly`, `SameSite=Lax`, `Secure` in prod) + Django CSRF (`X-CSRFToken`) protect all authenticated API requests and mutations.
+   - `allauth.account.middleware.AccountMiddleware` supports password-reset email links (public signup is closed via `NoSignupAccountAdapter`).
    - `axes.middleware.AxesMiddleware` enforces brute-force lockout protection.
-3. **Four Domain Apps:**
-   - **`members`:** Custom `AUTH_USER_MODEL` (`Member`), Matrikel directory with live HTMX search, Kjamiz-inspired profiles, GDPR-gated private fields, inline member CRUD, and CSV / Google Groups CSV exports.
-   - **`groups`:** `Role`, time-bounded `RoleAssignment`, `Group` (`MANUAL`, `TOUR`, `CONTRACT_CHOIR`, `DERIVED`), cycle-safe additive group & mailing-list resolution (`groups/services.py`), and `/poster/` (*Arbetsordning 2027* with inline `✎` mandate editing).
-   - **`events`:** `EventType`, `Event`, `Reglist` + snapshotted `Registration`, VVP-inspired `EventSlot` booking, `Announcement` (Startsida bulletin board), Kalendarium list + monthly grid, and per-user RFC 5545 `.ics` feeds.
-   - **`migration`:** `seed_dev` (synthetic zero-PII dev data) and `import_legacy_mysql` (zero-dependency idempotent importer for 2004 PHP `legacyweb` MySQL dumps).
+3. **Domain Apps & Typed API (`api/`):**
+   - **`api/`:** Django Ninja routers (`/api/auth`, `/api/home`, `/api/announcements`, `/api/events`, `/api/positions`, `/api/members`, `/api/gallery`) with Pydantic schemas and OpenAPI docs at `/api/docs` in `DEBUG` mode.
+   - **`members`:** Custom `AUTH_USER_MODEL` (`Member`), Matrikel search/stats helpers, server-side GDPR-gated private fields, and CSV / Google Groups CSV exports.
+   - **`groups`:** `Role`, time-bounded `RoleAssignment`, `Group` (`MANUAL`, `TOUR`, `CONTRACT_CHOIR`, `DERIVED`), cycle-safe additive group & mailing-list resolution (`groups/services.py`), and *Arbetsordning 2027* organ/vacancy builder.
+   - **`events`:** `EventType`, `Event`, `Reglist` + snapshotted `Registration`, VVP-inspired `EventSlot` booking, `Announcement` (Startsida bulletin board), and per-user RFC 5545 `.ics` feeds.
+   - **`gallery`:** `PhotoAlbum` & `Photo` with Pillow image validation (`validate_uploaded_image`) and album cover/multi-upload support.
+   - **`migration`:** `seed_dev` (synthetic zero-PII dev data + generated Pillow PNGs) and `import_legacy_mysql` (zero-dependency idempotent importer for 2004 PHP `legacyweb` MySQL dumps).
 4. **External Services & Storage:**
    - **PostgreSQL** in production & local Docker (`compose.yaml`), with automatic **SQLite** fallback when `DATABASE_URL` is unset.
    - **AWS S3 / R2** (`django-storages`) for member portrait uploads (`./media/` locally).

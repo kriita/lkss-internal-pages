@@ -2,7 +2,7 @@
 
 New internal member portal (`internt.lkss.se`) for **Linköpings Studentsångare (LKSS)**, replacing the 2004 PHP `legacyweb`.
 
-Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **HTMX**, and **Tailwind CSS v4** — designed so any future student *Webbmästare* can understand, run, and maintain it in an afternoon.
+Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **Django Ninja**, and **React 19 + TypeScript + Material UI (MUI v6)** — designed so any future student *Webbmästare* can understand, run, and maintain it in an afternoon.
 
 > **Zero real PII:** Development and test data is 100% synthetic (`@lkss.test`) via `seed_dev`.
 
@@ -12,7 +12,8 @@ Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **HTMX**,
 
 ### Prerequisites
 - **[`uv`](https://docs.astral.sh/uv/getting-started/installation/)** (automatically downloads Python 3.15 if not installed)
-- No Node.js, npm, or Docker required! (SQLite is used automatically when `DATABASE_URL` is unset, and `django-tailwind-cli` manages the Tailwind CSS binary.)
+- **Node.js 22+ & `pnpm`** (only needed to build/develop `frontend/`, or use `pnpm dev` for Vite HMR on `:5173`)
+- No Docker required for local dev! (SQLite is used automatically when `DATABASE_URL` is unset.)
 
 ### 1. Install, Seed & Run
 
@@ -21,9 +22,10 @@ Built with **Python 3.15**, **Django 6.1** (targeting Django 6.2 LTS), **HTMX**,
 git clone <repo-url> lkss-internal-pages
 cd lkss-internal-pages
 uv sync
+(cd frontend && pnpm install && pnpm run build)
 DJANGO_DEBUG=True uv run python manage.py migrate
 DJANGO_DEBUG=True uv run python manage.py seed_dev --reset
-DJANGO_DEBUG=True uv run python manage.py tailwind runserver
+DJANGO_DEBUG=True uv run python manage.py runserver
 ```
 
 **Windows (PowerShell):**
@@ -31,10 +33,11 @@ DJANGO_DEBUG=True uv run python manage.py tailwind runserver
 git clone <repo-url> lkss-internal-pages
 cd lkss-internal-pages
 uv sync
+cd frontend; pnpm install; pnpm run build; cd ..
 $env:DJANGO_DEBUG = "True"
 uv run python manage.py migrate
 uv run python manage.py seed_dev --reset
-uv run python manage.py tailwind runserver
+uv run python manage.py runserver
 ```
 
 > Want local PostgreSQL instead of SQLite? Copy `.env.example` to `.env`, run `docker compose up -d`, and run the same commands above.
@@ -75,9 +78,11 @@ Log in first as **`sangare@lkss.test`** (`devpass123`), then switch to **`webbma
    - View the choir's organs and positions per *Arbetsordning 2027*, filter by `Endast vakanta`, and notice the calm gray **`Vakant`** pills.
    - Log in as `webbmaster@lkss.test` and click **`✎`** on any role to assign a member or end a mandate inline via HTMX.
 
-4. **Matrikel (`/matrikel/`) & Profiles (`/medlemmar/<id>/`):**
-   - Try live HTMX search (`t1`, `Uppsala`, names, nicknames) and collapsible sections.
+4. **Matrikel (`/matrikel`) & Profiles (`/medlemmar/<id>`):**
+   - Try live search (`t1`, `Uppsala`, names, nicknames), collapsible voice-part sections, and the **`Lista` / `Porträtt`** view toggle.
    - Open a member profile to see the Kjamiz-inspired layout, Swish button, and **Resor & turnéer** pills linking directly to `Resa` events (e.g. `Uppsalaturné 2027 →`).
+5. **Fotogalleri (`/fotogalleri`):**
+   - Browse seeded photo albums, open an album's Lightbox, or upload new photos.
    - Notice the GDPR *"Privat & administrativ info"* box is visible only on your own profile or to staff.
    - As `webbmaster@lkss.test`, try **`+ Ny medlem`**, **`✎ Redigera medlem`**, **`Exportera CSV`**, and **`Exportera Google Groups-CSV`**.
 

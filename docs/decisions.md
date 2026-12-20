@@ -38,3 +38,13 @@ Detta dokument loggar centrala teknik- och designbeslut för LKSS Internwebb så
 
 ## ADR-008: Direktredigering (`✎`) på sidorna & tema "Konserthus & Frack"
 - **Beslut:** Administratörer och behöriga funktionärer redigerar innehåll direkt via `✎`- och `+ Ny ...`-knappar på Startsidan, Kalendariet, Poster och Matrikel/Profil i stället för en separat `/hantera`-vy; Django `/admin/` reserveras för superusers. Designen använder temat *Konserthus & Frack* (varmt pergament/elfenben i ljust läge, konserthussvart i mörkt läge, Deep Frack Navy & mässingsguld).
+
+### ADR-009: React + TypeScript + MUI SPA med Django Ninja API & Same-Origin Session Security
+- **Kontext:** Django-serverrenderade vyer med HTMX och Tailwind CSS kändes visuellt platta och begränsade för interaktiva flöden (månadskalender, stämplatser, direktsökning, fotogalleri med lightbox och formulärdialoger), särskilt jämfört med VVP:s React + MUI-gränssnitt.
+- **Beslut:** Behåll **en enda Django 6.1-backend** (samma ursprung/domän i produktion) och bygg ett modernt **React 19 + TypeScript + Material UI (MUI v6)**-gränssnitt med Vite och `pnpm`. Backend exponerar ett typat JSON-API under `/api/` via **Django Ninja** (`django-ninja`), och Django serverar den byggda SPA-applikationen (`static/spa/index.html`) via WhiteNoise. `django-tailwind-cli` och `django-htmx` tas bort.
+- **Säkerhetsmodell (Single-Origin Auth & CSRF):**
+  - Autentisering använder vanliga **Django-sessionscookies** (`HttpOnly`, `SameSite=Lax`, `Secure` i produktion) — inga JWT-tokens i `localStorage`.
+  - Alla skrivande anrop (`POST`/`PATCH`/`DELETE`) skyddas av Djangos CSRF-token (`csrftoken`-cookie läses av SPA:n och skickas i `X-CSRFToken`), samt `django-axes` mot brute-force.
+  - `ApiAwareLoginRequiredMiddleware` gör att oinloggade anrop mot `/api/` returnerar `401` JSON i stället för `302`-omdirigering till HTML-inloggning.
+  - Känsliga fält (t.ex. `personal_number`, `musicum_card_*`, `calendar_token`) strippas alltid på serversidan i `/api/members/{id}` om betraktaren inte är medlemmen själv eller `is_staff`.
+  - Uppladdade porträtt och galleribilder valideras med Pillow (`validate_uploaded_image`) och storleksgränser innan lagring.
