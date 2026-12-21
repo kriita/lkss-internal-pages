@@ -93,6 +93,7 @@ def get_home(request: HttpRequest) -> HomeOut:
             is_expected=event.pk in expected_event_ids,
             status_code=my_status_by_event.get(event.pk, ("", ""))[0],
             status_label=my_status_by_event.get(event.pk, ("", ""))[1],
+            external_signup_url=event.external_signup_url,
         )
         for event in visible_events
     ]

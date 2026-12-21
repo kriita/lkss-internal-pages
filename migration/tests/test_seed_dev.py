@@ -1,7 +1,7 @@
 import pytest
 from django.core.management import CommandError, call_command
 
-from events.models import Event, Reglist
+from events.models import Event, Reglist, SignupMode
 from gallery.models import Photo, PhotoAlbum
 from groups.models import Group, Role
 from members.models import Member
@@ -36,6 +36,18 @@ def test_seed_dev_is_idempotent_and_resettable(settings, tmp_path):
     assert Member.objects.exclude(photo="").count() >= 6
     assert Member.objects.filter(email="webbmaster@lkss.test", is_superuser=True).exists()
     assert Member.objects.filter(deceased_date__isnull=False, is_active=False).count() == 2
+
+    sjungningar = Event.objects.filter(event_type__slug="sjungning")
+    assert sjungningar.exists()
+    assert all(ev.description.strip() for ev in sjungningar)
+    assert (
+        Event.objects.filter(
+            event_type__slug="fest",
+            signup_mode=SignupMode.EXTERNAL,
+        )
+        .exclude(external_signup_url="")
+        .exists()
+    )
 
     # Second run without --reset must not duplicate records
     call_command("seed_dev")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from allauth.account.forms import ResetPasswordForm
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
@@ -13,6 +14,8 @@ from ninja.utils import check_csrf
 
 from api.schemas import (
     CurrentUserOut,
+    DemoAccountOut,
+    DemoConfigOut,
     LoginIn,
     MessageOut,
     PasswordChangeIn,
@@ -66,6 +69,35 @@ def _enforce_csrf(request: HttpRequest) -> None:
     csrf_error = check_csrf(request)
     if csrf_error:
         raise HttpError(403, "CSRF-kontroll misslyckades. Ladda om sidan och försök igen.")
+
+
+@router.get("/demo", auth=None, response=DemoConfigOut)
+def demo_config_view(request: HttpRequest) -> DemoConfigOut:
+    """Return optional DEMO_MODE banner and test-account hints for VPS feedback."""
+    if not settings.DEMO_MODE:
+        return DemoConfigOut(enabled=False)
+    return DemoConfigOut(
+        enabled=True,
+        banner_text=settings.DEMO_BANNER_TEXT,
+        password_hint=settings.DEMO_LOGIN_PASSWORD,
+        accounts=[
+            DemoAccountOut(
+                email="webbmaster@lkss.test",
+                label="Webbmästare (Admin)",
+                role_summary="Full redigering, /admin/ och CSV-export",
+            ),
+            DemoAccountOut(
+                email="sangare@lkss.test",
+                label="Aktiv sångare (T1)",
+                role_summary="Obesvarade anmälningar och T1-stämplatser",
+            ),
+            DemoAccountOut(
+                email="gamling@lkss.test",
+                label="Gamling / Alumn (B1)",
+                role_summary="Alumnivy, historiska poster och turnéer",
+            ),
+        ],
+    )
 
 
 @router.get("/csrf", auth=None, response=MessageOut)

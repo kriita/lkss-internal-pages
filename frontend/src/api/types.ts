@@ -35,6 +35,19 @@ export interface CurrentUser {
   permissions: Permissions;
 }
 
+export interface DemoAccount {
+  email: string;
+  label: string;
+  role_summary: string;
+}
+
+export interface DemoConfig {
+  enabled: boolean;
+  banner_text: string;
+  password_hint: string;
+  accounts: DemoAccount[];
+}
+
 export interface EventType {
   id: number;
   name: string;
@@ -91,6 +104,7 @@ export interface HomeEventRow {
   is_expected: boolean;
   status_code: string;
   status_label: string;
+  external_signup_url: string;
 }
 
 export interface HomeData {
@@ -121,7 +135,8 @@ export interface EventListRow {
   is_all_day: boolean;
   location: string;
   visibility: string;
-  signup_mode: "none" | "rsvp" | "slots";
+  signup_mode: "none" | "rsvp" | "slots" | "external";
+  external_signup_url: string;
   reglist_id: number | null;
   my_rsvp_status: string | null;
   my_rsvp_label: string | null;
@@ -194,7 +209,8 @@ export interface EventDetail {
   is_all_day: boolean;
   location: string;
   visibility: string;
-  signup_mode: "none" | "rsvp" | "slots";
+  signup_mode: "none" | "rsvp" | "slots" | "external";
+  external_signup_url: string;
   audience_group_ids: number[];
   audience_group_names: string[];
   tour_group: GroupOption | null;

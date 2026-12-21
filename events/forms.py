@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 from events.models import (
     Announcement,
@@ -82,6 +83,7 @@ class EventWithSignupForm(forms.ModelForm):
             "audience_groups",
             "tour_group",
             "signup_mode",
+            "external_signup_url",
         )
         widgets = {
             "start_at": forms.DateTimeInput(
@@ -94,6 +96,9 @@ class EventWithSignupForm(forms.ModelForm):
             ),
             "description": forms.Textarea(attrs={"rows": 4}),
             "audience_groups": forms.SelectMultiple(attrs={"size": 5}),
+            "external_signup_url": forms.URLInput(
+                attrs={"placeholder": "https://docs.google.com/forms/..."}
+            ),
         }
 
     def __init__(self, *args: object, **kwargs: object) -> None:
@@ -170,6 +175,26 @@ class EventWithSignupForm(forms.ModelForm):
             cleaned["signup_mode"] = mode
         elif mode == SignupMode.NONE and cleaned.get("enable_signup"):
             cleaned["signup_mode"] = SignupMode.RSVP
+            mode = SignupMode.RSVP
+
+        external_url = str(cleaned.get("external_signup_url") or "").strip()
+        if mode == SignupMode.EXTERNAL:
+            if not external_url:
+                self.add_error(
+                    "external_signup_url",
+                    ValidationError("Ange en giltig anmälningslänk (http:// eller https://)."),
+                )
+            else:
+                try:
+                    URLValidator(schemes=["http", "https"])(external_url)
+                except ValidationError:
+                    self.add_error(
+                        "external_signup_url",
+                        ValidationError("Ange en giltig anmälningslänk (http:// eller https://)."),
+                    )
+            cleaned["external_signup_url"] = external_url
+        else:
+            cleaned["external_signup_url"] = ""
         return cleaned
 
     def save_with_reglist(self, user: Member) -> Event:

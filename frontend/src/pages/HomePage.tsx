@@ -11,6 +11,7 @@ import {
   ExpandMore,
   MusicNote,
   NotificationsActive,
+  OpenInNew,
   PushPin,
 } from "@mui/icons-material";
 import {
@@ -369,7 +370,7 @@ export const HomePage: React.FC = () => {
                         {ev.location ? ` · ${ev.location}` : ""}
                       </Typography>
                     </Box>
-                    {ev.status_label && (
+                    {ev.status_label ? (
                       <Chip
                         size="small"
                         label={ev.status_label}
@@ -381,7 +382,20 @@ export const HomePage: React.FC = () => {
                               : "default"
                         }
                       />
-                    )}
+                    ) : ev.external_signup_url && /^https?:\/\//i.test(ev.external_signup_url) ? (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="secondary"
+                        component="a"
+                        href={ev.external_signup_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        endIcon={<OpenInNew />}
+                      >
+                        Anmälningslänk
+                      </Button>
+                    ) : null}
                   </Box>
                 ))}
               </Stack>

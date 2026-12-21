@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Close,
   ContentCopy,
+  OpenInNew,
   Refresh,
   RssFeed,
   ViewList,
@@ -103,7 +104,8 @@ export const CalendarPage: React.FC = () => {
     visibility: "all_members",
     audience_group_ids: [] as number[],
     tour_group_id: "" as string | number,
-    signup_mode: "none" as "none" | "rsvp" | "slots",
+    signup_mode: "none" as "none" | "rsvp" | "slots" | "external",
+    external_signup_url: "",
     signup_deadline: "",
     signup_comment_label: "Kommentar",
     signup_target_group_ids: [] as number[],
@@ -337,6 +339,7 @@ export const CalendarPage: React.FC = () => {
                     setNewForm((f) => ({
                       ...f,
                       event_type_id: data.event_types[0]?.id ?? 0,
+                      external_signup_url: "",
                       signup_target_group_ids: koren ? [koren.id] : [],
                     }));
                     setCreateOpen(true);
@@ -652,6 +655,20 @@ export const CalendarPage: React.FC = () => {
                                 </>
                               )}
                             </>
+                          ) : ev.signup_mode === "external" &&
+                            /^https?:\/\//i.test(ev.external_signup_url) ? (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="secondary"
+                              component="a"
+                              href={ev.external_signup_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              endIcon={<OpenInNew />}
+                            >
+                              Anmälningslänk
+                            </Button>
                           ) : null}
                           <Button component={RouterLink} to={`/kalender/${ev.id}`} size="small">
                             Visa →
@@ -780,14 +797,33 @@ export const CalendarPage: React.FC = () => {
                   label="Anmälningsform"
                   value={newForm.signup_mode}
                   onChange={(e) =>
-                    setNewForm({ ...newForm, signup_mode: e.target.value as "none" | "rsvp" | "slots" })
+                    setNewForm({
+                      ...newForm,
+                      signup_mode: e.target.value as "none" | "rsvp" | "slots" | "external",
+                    })
                   }
                 >
                   <MenuItem value="none">Ingen anmälan</MenuItem>
                   <MenuItem value="rsvp">Närvaroanmälan (RSVP)</MenuItem>
                   <MenuItem value="slots">Stämplatser (sjungning)</MenuItem>
+                  <MenuItem value="external">Extern anmälningslänk (t.ex. Google Forms)</MenuItem>
                 </Select>
               </FormControl>
+
+              {newForm.signup_mode === "external" && (
+                <TextField
+                  label="Extern anmälningslänk"
+                  type="url"
+                  required
+                  fullWidth
+                  placeholder="https://docs.google.com/forms/..."
+                  helperText="T.ex. Google Forms vid gemensam fest med en annan kör eller förening."
+                  value={newForm.external_signup_url}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, external_signup_url: e.target.value })
+                  }
+                />
+              )}
 
               {newForm.signup_mode === "rsvp" && (
                 <Stack spacing={2}>

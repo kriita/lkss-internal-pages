@@ -5,9 +5,11 @@ import {
   CheckCircle,
   Delete,
   Download,
+  Edit,
   FlightTakeoff,
   LocationOn,
   MusicNote,
+  OpenInNew,
   Schedule,
 } from "@mui/icons-material";
 import {
@@ -17,10 +19,16 @@ import {
   Button,
   Card,
   CardContent,
+  Checkbox,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   FormControl,
+  FormControlLabel,
   Grid,
   IconButton,
   InputLabel,
@@ -43,10 +51,30 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useParams } from "react-router";
 
 import { apiRequest, ApiError } from "../api/client";
-import type { EventDetail } from "../api/types";
+import type { CalendarPageData, EventDetail } from "../api/types";
 import { EventTypeChip } from "../components/EventTypeChip";
 import { useAuth } from "../context/AuthContext";
 import { useNotification } from "../context/NotificationContext";
+
+function toLocalInputValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function safeExternalUrl(url: string): string | null {
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+function extractHostname(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
 
 export const EventDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -59,10 +87,34 @@ export const EventDetailPage: React.FC = () => {
   const [rsvpComment, setRsvpComment] = useState<string>("");
   const [newSlotPart, setNewSlotPart] = useState("T1");
   const [newSlotNote, setNewSlotNote] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    event_type_id: 0,
+    start_at: "",
+    end_at: "",
+    is_all_day: false,
+    location: "",
+    description: "",
+    visibility: "all_members",
+    audience_group_ids: [] as number[],
+    tour_group_id: "" as string | number,
+    signup_mode: "none" as "none" | "rsvp" | "slots" | "external",
+    external_signup_url: "",
+    signup_deadline: "",
+    signup_comment_label: "Kommentar",
+    signup_target_group_ids: [] as number[],
+  });
 
   const { data: event, isLoading } = useQuery<EventDetail>({
     queryKey: ["event", id],
     queryFn: () => apiRequest<EventDetail>(`/api/events/${id}`),
+  });
+
+  const { data: calendarMeta } = useQuery<CalendarPageData>({
+    queryKey: ["events", "meta"],
+    queryFn: () => apiRequest<CalendarPageData>("/api/events/?tid=kommande"),
+    enabled: editOpen,
   });
 
   const claimMutation = useMutation({
@@ -143,6 +195,27 @@ export const EventDetailPage: React.FC = () => {
     },
   });
 
+  const updateEventMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<EventDetail>(`/api/events/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...editForm,
+          tour_group_id: editForm.tour_group_id ? Number(editForm.tour_group_id) : null,
+          signup_deadline: editForm.signup_deadline || null,
+        }),
+      }),
+    onSuccess: async () => {
+      notify("Händelsen har uppdaterats.");
+      setEditOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["event", id] });
+      await queryClient.invalidateQueries({ queryKey: ["events"] });
+      await queryClient.invalidateQueries({ queryKey: ["home"] });
+    },
+    onError: (err) =>
+      notify(err instanceof ApiError ? err.message : "Kunde inte uppdatera händelsen.", "error"),
+  });
+
   if (isLoading || !event) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
@@ -152,6 +225,32 @@ export const EventDetailPage: React.FC = () => {
   }
 
   const filledSlots = event.slots.filter((s) => s.member !== null).length;
+  const externalSignupUrl = safeExternalUrl(event.external_signup_url);
+  const externalSignupHost = externalSignupUrl ? extractHostname(externalSignupUrl) : null;
+  const eventTypes = calendarMeta?.event_types ?? [event.event_type];
+  const allGroups = calendarMeta?.groups ?? [];
+
+  const openEditDialog = () => {
+    const primaryRl = event.reglists[0];
+    setEditForm({
+      title: event.title,
+      event_type_id: event.event_type.id,
+      start_at: toLocalInputValue(event.start_at),
+      end_at: toLocalInputValue(event.end_at),
+      is_all_day: event.is_all_day,
+      location: event.location,
+      description: event.description,
+      visibility: event.visibility,
+      audience_group_ids: event.audience_group_ids,
+      tour_group_id: event.tour_group?.id ?? "",
+      signup_mode: event.signup_mode,
+      external_signup_url: event.external_signup_url,
+      signup_deadline: primaryRl?.deadline ? toLocalInputValue(primaryRl.deadline) : "",
+      signup_comment_label: primaryRl?.comment_label || "Kommentar",
+      signup_target_group_ids: primaryRl?.target_group_ids ?? [],
+    });
+    setEditOpen(true);
+  };
 
   return (
     <Stack spacing={3}>
@@ -160,18 +259,27 @@ export const EventDetailPage: React.FC = () => {
           Tillbaka till Kalendarium
         </Button>
         {user?.permissions.can_manage_events && (
-          <Button
-            variant="outlined"
-            color="error"
-            startIcon={<Delete />}
-            onClick={() => {
-              if (window.confirm("Vill du ta bort händelsen?")) {
-                deleteEventMutation.mutate();
-              }
-            }}
-          >
-            Ta bort
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="outlined"
+              startIcon={<Edit />}
+              onClick={openEditDialog}
+            >
+              Redigera
+            </Button>
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<Delete />}
+              onClick={() => {
+                if (window.confirm("Vill du ta bort händelsen?")) {
+                  deleteEventMutation.mutate();
+                }
+              }}
+            >
+              Ta bort
+            </Button>
+          </Stack>
         )}
       </Stack>
 
@@ -228,6 +336,44 @@ export const EventDetailPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* External Signup Link (e.g. Google Forms for gemensam fest) */}
+      {event.signup_mode === "external" && externalSignupUrl && (
+        <Card sx={{ borderLeft: "4px solid #b88c2e" }}>
+          <CardContent>
+            <Stack
+              useFlexGap
+              direction={{ xs: "column", sm: "row" }}
+              spacing={2}
+              sx={{ alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between", flexWrap: "wrap" }}
+            >
+              <Box>
+                <Stack useFlexGap direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+                  <OpenInNew color="secondary" />
+                  <Typography variant="h6">Anmälan via extern länk</Typography>
+                  {externalSignupHost && (
+                    <Chip size="small" variant="outlined" label={externalSignupHost} />
+                  )}
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  Anmälan till denna händelse sker via externt formulär (t.ex. Google Forms).
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                color="secondary"
+                component="a"
+                href={externalSignupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                endIcon={<OpenInNew />}
+              >
+                Öppna anmälningsformulär
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       {/* VVP-style Voice Slots */}
       {(event.signup_mode === "slots" || event.slots.length > 0) && (
@@ -601,6 +747,165 @@ export const EventDetailPage: React.FC = () => {
           </Card>
         );
       })}
+
+      {/* Edit Event Dialog */}
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="md" fullWidth>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateEventMutation.mutate();
+          }}
+        >
+          <DialogTitle>Redigera händelse</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <TextField
+                label="Titel"
+                required
+                fullWidth
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+              />
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <FormControl fullWidth>
+                  <InputLabel>Typ</InputLabel>
+                  <Select
+                    label="Typ"
+                    value={editForm.event_type_id}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, event_type_id: Number(e.target.value) })
+                    }
+                  >
+                    {eventTypes.map((et) => (
+                      <MenuItem key={et.id} value={et.id}>
+                        {et.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <TextField
+                  label="Plats"
+                  fullWidth
+                  value={editForm.location}
+                  onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                />
+              </Stack>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <TextField
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  label="Starttid"
+                  type="datetime-local"
+                  required
+                  fullWidth
+                  value={editForm.start_at}
+                  onChange={(e) => setEditForm({ ...editForm, start_at: e.target.value })}
+                />
+                <TextField
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  label="Sluttid"
+                  type="datetime-local"
+                  required
+                  fullWidth
+                  value={editForm.end_at}
+                  onChange={(e) => setEditForm({ ...editForm, end_at: e.target.value })}
+                />
+              </Stack>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={editForm.is_all_day}
+                    onChange={(e) => setEditForm({ ...editForm, is_all_day: e.target.checked })}
+                  />
+                }
+                label="Heldag"
+              />
+              <TextField
+                label="Beskrivning"
+                multiline
+                rows={4}
+                fullWidth
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+              />
+
+              <Divider />
+              <FormControl fullWidth>
+                <InputLabel>Anmälningsform</InputLabel>
+                <Select
+                  label="Anmälningsform"
+                  value={editForm.signup_mode}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      signup_mode: e.target.value as "none" | "rsvp" | "slots" | "external",
+                    })
+                  }
+                >
+                  <MenuItem value="none">Ingen anmälan</MenuItem>
+                  <MenuItem value="rsvp">Närvaroanmälan (RSVP)</MenuItem>
+                  <MenuItem value="slots">Stämplatser (sjungning)</MenuItem>
+                  <MenuItem value="external">Extern anmälningslänk (t.ex. Google Forms)</MenuItem>
+                </Select>
+              </FormControl>
+
+              {editForm.signup_mode === "external" && (
+                <TextField
+                  label="Extern anmälningslänk"
+                  type="url"
+                  required
+                  fullWidth
+                  placeholder="https://docs.google.com/forms/..."
+                  helperText="T.ex. Google Forms vid gemensam fest med en annan kör eller förening."
+                  value={editForm.external_signup_url}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, external_signup_url: e.target.value })
+                  }
+                />
+              )}
+
+              {editForm.signup_mode === "rsvp" && allGroups.length > 0 && (
+                <Stack spacing={2}>
+                  <TextField
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    label="Sista anmälningsdag"
+                    type="datetime-local"
+                    value={editForm.signup_deadline}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, signup_deadline: e.target.value })
+                    }
+                  />
+                  <FormControl fullWidth>
+                    <InputLabel>Grupper som förväntas svara</InputLabel>
+                    <Select
+                      multiple
+                      label="Grupper som förväntas svara"
+                      value={editForm.signup_target_group_ids}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          signup_target_group_ids: e.target.value as number[],
+                        })
+                      }
+                    >
+                      {allGroups.map((g) => (
+                        <MenuItem key={g.id} value={g.id}>
+                          {g.name}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Stack>
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setEditOpen(false)}>Avbryt</Button>
+            <Button type="submit" variant="contained" disabled={updateEventMutation.isPending}>
+              Spara ändringar
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
     </Stack>
   );
 };

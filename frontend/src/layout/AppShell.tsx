@@ -15,6 +15,7 @@ import {
   SettingsBrightness,
 } from "@mui/icons-material";
 import {
+  Alert,
   AppBar,
   Avatar,
   Badge,
@@ -49,7 +50,7 @@ import { useThemeMode } from "../context/ThemeModeContext";
 const DRAWER_WIDTH = 248;
 
 export const AppShell: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, demo, logout } = useAuth();
   const { mode, resolvedMode, setMode } = useThemeMode();
   const { notify } = useNotification();
   const navigate = useNavigate();
@@ -383,6 +384,11 @@ export const AppShell: React.FC = () => {
         }}
       >
         <Box sx={{ maxWidth: 1160, mx: "auto" }}>
+          {demo?.enabled && (
+            <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
+              {demo.banner_text}
+            </Alert>
+          )}
           <Outlet />
         </Box>
       </Box>

@@ -2,10 +2,11 @@ import React, { createContext, useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiRequest, ApiError } from "../api/client";
-import type { CurrentUser } from "../api/types";
+import type { CurrentUser, DemoConfig } from "../api/types";
 
 interface AuthContextValue {
   user: CurrentUser | null;
+  demo?: DemoConfig | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<CurrentUser>;
   logout: () => Promise<void>;
@@ -33,6 +34,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     staleTime: 60_000,
   });
 
+  const { data: demo = null } = useQuery<DemoConfig | null>({
+    queryKey: ["auth", "demo"],
+    queryFn: async () => {
+      try {
+        return await apiRequest<DemoConfig>("/api/auth/demo");
+      } catch {
+        return null;
+      }
+    },
+    retry: false,
+    staleTime: Infinity,
+  });
+
   const login = async (email: string, password: string): Promise<CurrentUser> => {
     const loggedIn = await apiRequest<CurrentUser>("/api/auth/login", {
       method: "POST",
@@ -53,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, demo, isLoading, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

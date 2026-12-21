@@ -26,7 +26,19 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/kriita/lkss-internal-pag
 | `PROTOCOL` | `https` | Set `http` if testers use plain HTTP over WireGuard without NPM TLS |
 | `IP` | `dhcp` | Static CIDR e.g. `10.10.20.50/24` |
 | `GATEWAY` | *(empty)* | Required if `IP` is static |
-| `SEED_MOCK_DATA` | `1` | Set `0` to skip `seed_dev --reset` |
+| `SEED_MODE` | `demo` | `demo` (`seed_demo` full-semester mock), `dev` (`seed_dev`), or `none` |
+| `SEED_MOCK_DATA` | `1` | Legacy alias: set `0` to force `SEED_MODE=none` |
+| `DEMO_MODE` | `1` | Set `1` to show the demo banner & test-account picker on `/logga-in` |
+| `DEMO_PASSWORD` | *(auto-generated)* | Shared password for seeded `seed_demo` accounts |
+| `SHOW_DEMO_PASSWORD` | `0` | Set `1` to also display `DEMO_PASSWORD` on `/logga-in` (only for trusted VPN) |
+
+### Standalone VPS `seed_demo` Usage
+To re-seed or load custom local photos on any VPS (`DEBUG=False`):
+```bash
+uv run python manage.py seed_demo --reset --confirm-demo --password "<shared-password>"
+# Optional: import real/stock photos from portraits/ and albums/ subdirectories:
+uv run python manage.py seed_demo --reset --confirm-demo --password "<shared-password>" --photos-dir /path/to/demo-photos
+```
 
 ---
 

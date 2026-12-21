@@ -8,6 +8,13 @@ LXC_IP="${LXC_IP:-$(hostname -I | awk '{print $1}')}"
 REPO_URL="${REPO_URL:-https://github.com/kriita/lkss-internal-pages.git}"
 BRANCH="${BRANCH:-main}"
 SEED_MOCK_DATA="${SEED_MOCK_DATA:-1}"
+SEED_MODE="${SEED_MODE:-demo}"
+if [[ "$SEED_MOCK_DATA" == "0" ]]; then
+  SEED_MODE="none"
+fi
+DEMO_MODE="${DEMO_MODE:-1}"
+DEMO_PASSWORD="${DEMO_PASSWORD:-}"
+SHOW_DEMO_PASSWORD="${SHOW_DEMO_PASSWORD:-0}"
 APP_DIR="/opt/lkss-internal-pages"
 APP_USER="lkss"
 
@@ -56,6 +63,17 @@ if [[ ! -f "$ENV_FILE" ]]; then
   if [[ "$PROTOCOL" != "https" ]]; then
     SECURE_COOKIES="False"
   fi
+  DEMO_MODE_VALUE="False"
+  if [[ "$DEMO_MODE" == "1" ]]; then
+    DEMO_MODE_VALUE="True"
+  fi
+  if [[ "$SEED_MODE" == "demo" && -z "$DEMO_PASSWORD" ]]; then
+    DEMO_PASSWORD="$(openssl rand -base64 16 | tr -dc 'A-Za-z0-9' | head -c 14)"
+  fi
+  DEMO_LOGIN_PW_VALUE=""
+  if [[ "$SHOW_DEMO_PASSWORD" == "1" && -n "$DEMO_PASSWORD" ]]; then
+    DEMO_LOGIN_PW_VALUE="$DEMO_PASSWORD"
+  fi
   cat >"$ENV_FILE" <<EOF
 DJANGO_SECRET_KEY=${SECRET_KEY}
 DJANGO_DEBUG=False
@@ -64,6 +82,9 @@ DJANGO_CSRF_TRUSTED_ORIGINS=https://${DOMAIN},http://${DOMAIN},http://${LXC_IP}
 DJANGO_SECURE_COOKIES=${SECURE_COOKIES}
 DJANGO_SSL_REDIRECT=False
 DJANGO_TRUSTED_PROXY_COUNT=1
+
+DEMO_MODE=${DEMO_MODE_VALUE}
+DEMO_LOGIN_PASSWORD=${DEMO_LOGIN_PW_VALUE}
 
 DATABASE_URL=postgresql:///lkss?host=/var/run/postgresql
 DB_SSL_REQUIRE=False
@@ -78,9 +99,14 @@ echo "[4/7] Installing Python & frontend dependencies and building SPA..."
 su - "$APP_USER" -c "cd '$APP_DIR' && uv sync --frozen"
 su - "$APP_USER" -c "cd '${APP_DIR}/frontend' && pnpm install --frozen-lockfile && pnpm run build"
 
-echo "[5/7] Running migrations, optional mock seed, and collectstatic..."
+echo "[5/7] Running migrations, optional mock seed (${SEED_MODE}), and collectstatic..."
 su - "$APP_USER" -c "cd '$APP_DIR' && uv run python manage.py migrate --noinput"
-if [[ "$SEED_MOCK_DATA" == "1" ]]; then
+if [[ "$SEED_MODE" == "demo" ]]; then
+  if [[ -z "$DEMO_PASSWORD" ]]; then
+    DEMO_PASSWORD="$(openssl rand -base64 16 | tr -dc 'A-Za-z0-9' | head -c 14)"
+  fi
+  su - "$APP_USER" -c "cd '$APP_DIR' && SEED_PASSWORD='${DEMO_PASSWORD}' uv run python manage.py seed_demo --reset --confirm-demo"
+elif [[ "$SEED_MODE" == "dev" ]]; then
   su - "$APP_USER" -c "cd '$APP_DIR' && DJANGO_DEBUG=True uv run python manage.py seed_dev --reset"
 fi
 su - "$APP_USER" -c "cd '$APP_DIR' && uv run python manage.py collectstatic --noinput"
@@ -163,3 +189,7 @@ echo "LKSS Internwebb updated and restarted."
 EOF
 chmod 755 /usr/local/bin/lkss-update
 echo "Done! Service status: $(systemctl is-active lkss-internwebb)"
+if [[ "$SEED_MODE" == "demo" && -n "$DEMO_PASSWORD" ]]; then
+  echo "Demo accounts seeded (webbmaster@lkss.test, sangare@lkss.test, gamling@lkss.test)"
+  echo "Demo password: ${DEMO_PASSWORD}"
+fi

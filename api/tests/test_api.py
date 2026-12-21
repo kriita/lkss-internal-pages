@@ -155,6 +155,32 @@ class TestAuthAndCsrf:
         api_members["t1"].refresh_from_db()
         assert api_members["t1"].check_password("nytt-starkare-losen-99")
 
+    def test_demo_config_endpoint_respects_demo_mode(self, client: Client, settings):
+        settings.DEMO_MODE = False
+        disabled = client.get("/api/auth/demo")
+        assert disabled.status_code == 200
+        assert disabled.json() == {
+            "enabled": False,
+            "banner_text": "",
+            "password_hint": "",
+            "accounts": [],
+        }
+
+        settings.DEMO_MODE = True
+        settings.DEMO_BANNER_TEXT = "VPS Demo"
+        settings.DEMO_LOGIN_PASSWORD = "secret-demo-pw"
+        enabled = client.get("/api/auth/demo")
+        assert enabled.status_code == 200
+        data = enabled.json()
+        assert data["enabled"] is True
+        assert data["banner_text"] == "VPS Demo"
+        assert data["password_hint"] == "secret-demo-pw"
+        assert [a["email"] for a in data["accounts"]] == [
+            "webbmaster@lkss.test",
+            "sangare@lkss.test",
+            "gamling@lkss.test",
+        ]
+
 
 @pytest.mark.django_db
 class TestMembersAndGdpr:
@@ -378,6 +404,92 @@ class TestEventsSlotsAndSubstitutes:
         client.force_login(t2)
         t2_claim = client.post(f"/api/events/slots/{t2_slot['id']}/claim")
         assert t2_claim.status_code == 200
+
+    def test_external_signup_link_validation_serialization_and_ical(
+        self, client: Client, api_members
+    ):
+        staff = api_members["staff"]
+        t1 = api_members["t1"]
+        et = EventType.objects.create(slug="fest", name="Fest", color="#be123c")
+        start = timezone.now() + timedelta(days=4)
+        end = start + timedelta(hours=5)
+        forms_url = "https://docs.google.com/forms/d/e/test-gemensam-fest/viewform"
+
+        client.force_login(staff)
+
+        # Missing or unsafe external URL is rejected
+        for bad_url in ["", "javascript:alert(1)"]:
+            bad_resp = client.post(
+                "/api/events/",
+                data=json.dumps(
+                    {
+                        "title": "Gemensam fest",
+                        "event_type_id": et.pk,
+                        "start_at": start.isoformat(),
+                        "end_at": end.isoformat(),
+                        "signup_mode": SignupMode.EXTERNAL,
+                        "external_signup_url": bad_url,
+                    }
+                ),
+                content_type="application/json",
+            )
+            assert bad_resp.status_code == 400
+
+        # Valid Google Forms URL succeeds and appears across detail, list, home, and .ics
+        ok_resp = client.post(
+            "/api/events/",
+            data=json.dumps(
+                {
+                    "title": "Gemensam vårfest",
+                    "event_type_id": et.pk,
+                    "start_at": start.isoformat(),
+                    "end_at": end.isoformat(),
+                    "location": "Nationernas Hus",
+                    "description": "Fest med annan förening",
+                    "signup_mode": SignupMode.EXTERNAL,
+                    "external_signup_url": forms_url,
+                }
+            ),
+            content_type="application/json",
+        )
+        assert ok_resp.status_code == 200
+        created = ok_resp.json()
+        assert created["signup_mode"] == SignupMode.EXTERNAL
+        assert created["external_signup_url"] == forms_url
+
+        client.force_login(t1)
+        assert client.get(f"/api/events/{created['id']}").json()["external_signup_url"] == forms_url
+        list_rows = client.get("/api/events/?tid=kommande").json()["events"]
+        assert any(
+            r["id"] == created["id"] and r["external_signup_url"] == forms_url for r in list_rows
+        )
+        home_rows = client.get("/api/home/").json()["upcoming_events"]
+        assert any(
+            r["id"] == created["id"] and r["external_signup_url"] == forms_url for r in home_rows
+        )
+        ics = client.get(f"/kalender/prenumerera/{t1.calendar_token}/lkss.ics").content.decode(
+            "utf-8"
+        )
+        assert forms_url in ics.replace("\r\n ", "")
+
+        # Switching signup_mode back to none clears external_signup_url
+        client.force_login(staff)
+        patch_resp = client.patch(
+            f"/api/events/{created['id']}",
+            data=json.dumps(
+                {
+                    "title": "Gemensam vårfest",
+                    "event_type_id": et.pk,
+                    "start_at": start.isoformat(),
+                    "end_at": end.isoformat(),
+                    "signup_mode": SignupMode.NONE,
+                    "external_signup_url": forms_url,
+                }
+            ),
+            content_type="application/json",
+        )
+        assert patch_resp.status_code == 200
+        assert patch_resp.json()["external_signup_url"] == ""
 
 
 @pytest.mark.django_db

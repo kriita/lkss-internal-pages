@@ -61,6 +61,19 @@ class PasswordResetIn(Schema):
     email: str
 
 
+class DemoAccountOut(Schema):
+    email: str
+    label: str
+    role_summary: str
+
+
+class DemoConfigOut(Schema):
+    enabled: bool
+    banner_text: str = ""
+    password_hint: str = ""
+    accounts: list[DemoAccountOut] = []
+
+
 # --- Announcements & Home ---
 
 
@@ -126,6 +139,7 @@ class HomeEventRowOut(Schema):
     is_expected: bool
     status_code: str = ""
     status_label: str = ""
+    external_signup_url: str = ""
 
 
 class HomeOut(Schema):
@@ -160,6 +174,7 @@ class EventListRowOut(Schema):
     location: str
     visibility: str
     signup_mode: str
+    external_signup_url: str = ""
     reglist_id: int | None = None
     my_rsvp_status: str | None = None
     my_rsvp_label: str | None = None
@@ -233,6 +248,7 @@ class EventDetailOut(Schema):
     location: str
     visibility: str
     signup_mode: str
+    external_signup_url: str = ""
     audience_group_ids: list[int]
     audience_group_names: list[str]
     tour_group: GroupOptionOut | None = None
@@ -252,6 +268,7 @@ class EventUpsertIn(Schema):
     audience_group_ids: list[int] = []
     tour_group_id: int | None = None
     signup_mode: str = "none"
+    external_signup_url: str = ""
     signup_deadline: datetime | None = None
     signup_comment_label: str = "Kommentar"
     signup_target_group_ids: list[int] = []

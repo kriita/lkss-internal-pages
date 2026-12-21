@@ -41,6 +41,7 @@ class SignupMode(models.TextChoices):
     NONE = "none", "Ingen anmälan"
     RSVP = "rsvp", "Närvaroanmälan"
     SLOTS = "slots", "Stämplatser (sjungning)"
+    EXTERNAL = "external", "Extern anmälningslänk"
 
 
 class Event(models.Model):
@@ -75,6 +76,11 @@ class Event(models.Model):
         choices=SignupMode.choices,
         default=SignupMode.NONE,
         verbose_name="Anmälningsform",
+    )
+    external_signup_url = models.URLField(
+        max_length=500,
+        blank=True,
+        verbose_name="Extern anmälningslänk",
     )
     audience_groups = models.ManyToManyField(
         "groups.Group",

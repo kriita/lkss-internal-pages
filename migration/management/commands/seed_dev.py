@@ -1359,6 +1359,10 @@ class Command(BaseCommand):
                 [],
                 True,
                 None,
+                "Vårterminens stora helkörskonsert i Linköpings domkyrka.\n\n"
+                "Samling: 16:30 i koret för akustikprov och genrep (konsertstart 18:00).\n"
+                "Klädkod: Frack med vit väst, svarta lackskor samt ev. ordnar och medaljer.\n"
+                "Ta med: Svart notpärm med vårrepertoaren komplett och inrepad.",
             ),
             (
                 "Vårsittning på VilleValla",
@@ -1370,6 +1374,9 @@ class Command(BaseCommand):
                 [],
                 True,
                 None,
+                "Klassisk vårsittning med trerätters, sång och snapsvisor på VilleValla Pub.\n\n"
+                "Samling: 18:00 (insläpp från 17:30). Ange eventuella allergier eller specialkost "
+                "i din anmälan.",
             ),
             (
                 "Vårturné till Uppsala",
@@ -1381,6 +1388,7 @@ class Command(BaseCommand):
                 [],
                 True,
                 uppsala_tour,
+                "",
             ),
             (
                 "Styrelsemöte #4",
@@ -1392,6 +1400,7 @@ class Command(BaseCommand):
                 ["styrelse"],
                 False,
                 None,
+                "",
             ),
         ]
 
@@ -1407,17 +1416,20 @@ class Command(BaseCommand):
             members_by_key["webbmaster"].pk,
         }
 
-        for (
-            title,
-            type_slug,
-            start_at,
-            hours,
-            location,
-            vis,
-            target_slugs,
-            with_reglist,
-            tour_group,
-        ) in rsvp_events_spec:
+        for item in rsvp_events_spec:
+            (
+                title,
+                type_slug,
+                start_at,
+                hours,
+                location,
+                vis,
+                target_slugs,
+                with_reglist,
+                tour_group,
+                *rest,
+            ) = item
+            description = rest[0] if rest else ""
             event, _ = Event.objects.get_or_create(
                 title=title,
                 start_at=start_at,
@@ -1425,6 +1437,7 @@ class Command(BaseCommand):
                     "event_type": event_types[type_slug],
                     "end_at": start_at + timedelta(hours=hours),
                     "location": location,
+                    "description": description,
                     "visibility": vis,
                     "signup_mode": SignupMode.RSVP if with_reglist else SignupMode.NONE,
                     "tour_group": tour_group,
@@ -1460,14 +1473,78 @@ class Command(BaseCommand):
                         ),
                     )
 
+        # Gemensam fest with external Google Forms signup link
+        gemensam_start = now + timedelta(days=27)
+        Event.objects.get_or_create(
+            title="Gemensam vårfest med Linnea",
+            start_at=gemensam_start,
+            defaults={
+                "event_type": event_types["fest"],
+                "end_at": gemensam_start + timedelta(hours=5),
+                "location": "Nationernas Hus",
+                "description": (
+                    "Gemensam fest tillsammans med Linnea på Nationernas Hus!\n\n"
+                    "Eftersom festen arrangeras ihop med en annan förening sker anmälan, "
+                    "specialkost och dryckesval via det gemensamma Google-formuläret nedan."
+                ),
+                "visibility": EventVisibility.ALL_MEMBERS,
+                "signup_mode": SignupMode.EXTERNAL,
+                "external_signup_url": (
+                    "https://docs.google.com/forms/d/e/1FAIpQLSe-lkss-gemensam-fest-demo/viewform"
+                ),
+                "created_by": members_by_key["webbmaster"],
+            },
+        )
+
         # Nolle-P slot-based Sjungningar (VVP Shift-style)
-        for idx, (title, days_ahead, location) in enumerate(
+        for idx, (title, days_ahead, location, description) in enumerate(
             [
-                ("Nolle-P-sjungning: Kårallen", 4, "Kårallen"),
-                ("Nolle-P-sjungning: Ryds Herrgård", 6, "Ryds Herrgård"),
-                ("Nolle-P-sjungning: C-huset", 8, "Campus Valla, C-huset"),
-                ("Nolle-P-sjungning: Trädgårdsföreningen", 11, "Trädgårdsföreningen"),
-                ("Nolle-P-sjungning: Flamman", 13, "Flamman"),
+                (
+                    "Nolle-P-sjungning: Kårallen",
+                    4,
+                    "Kårallen",
+                    "Lunchsjungning under Nolle-P i Kårallens ljusgård.\n\n"
+                    "Samling: 15 min före start utanför stora entrén för snabb insjungning.\n"
+                    "Klädkod: Valfri hel och ren klädsel samt studentmössa.\n"
+                    "Repertoar: Stamrepertoar utantill (Sångarfanan, Studentsång, Serenad).",
+                ),
+                (
+                    "Nolle-P-sjungning: Ryds Herrgård",
+                    6,
+                    "Ryds Herrgård",
+                    "Kvällssjungning på [hg] (Ryds Herrgård) i samband med phadderisittning.\n\n"
+                    "Samling: 18:15 i foajén en trappa upp.\n"
+                    "Klädkod: Mörk kostym eller B-frack med studentmössa.\n"
+                    "Repertoar: Stamrepertoar + 1–2 snapsvisor. Dryck bjuds efter framträdandet.",
+                ),
+                (
+                    "Nolle-P-sjungning: C-huset",
+                    8,
+                    "Campus Valla, C-huset",
+                    "Överraskningssjungning i föreläsningssal C1 för nyantagna studenter.\n\n"
+                    "Samling: 10 min före utsatt tid i korridoren utanför C1.\n"
+                    "Klädkod: Vardagsklädsel + studentmössa.\n"
+                    "Repertoar: Kort program (ca 10 min) ur stamrepertoaren utantill.",
+                ),
+                (
+                    "Nolle-P-sjungning: Trädgårdsföreningen",
+                    11,
+                    "Trädgårdsföreningen",
+                    "Utomhussjungning vid Belvederen i Trädgårdsföreningen under "
+                    "mottagningspicknicken.\n\n"
+                    "Samling: 15 min före start vid växthuset (ta med vattenflaska).\n"
+                    "Klädkod: Udda kavaj / ljus sommarklädsel + studentmössa.\n"
+                    "Repertoar: Vår- och sommarsånger utantill.",
+                ),
+                (
+                    "Nolle-P-sjungning: Flamman",
+                    13,
+                    "Flamman",
+                    "Kvällspub-sjungning på Flamman för nollan och faddrar.\n\n"
+                    "Samling: 15 min före start vid garderoben.\n"
+                    "Klädkod: Studentmössa och valfri pubvänlig klädsel.\n"
+                    "Repertoar: Stamrepertoar utantill — räkna med högt tempo och glatt humör!",
+                ),
             ]
         ):
             start_at = now + timedelta(days=days_ahead)
@@ -1478,6 +1555,7 @@ class Command(BaseCommand):
                     "event_type": event_types["sjungning"],
                     "end_at": start_at + timedelta(hours=1),
                     "location": location,
+                    "description": description,
                     "visibility": EventVisibility.ALL_MEMBERS,
                     "signup_mode": SignupMode.SLOTS,
                     "created_by": members_by_key["webbmaster"],
@@ -1514,6 +1592,13 @@ class Command(BaseCommand):
                 "event_type": event_types["sjungning"],
                 "end_at": brod_start + timedelta(hours=2),
                 "location": "Linköpings Konsert & Kongress",
+                "description": (
+                    "Betald avtalssjungning (Avtalskör 1) under företagsmiddag i Garden-salen.\n\n"
+                    "Samling: 17:30 i logen bakom scenen för ombyte och insjungning.\n"
+                    "Klädkod: Frack med vit väst och svarta lackskor.\n"
+                    "Upplägg: Ca 20 min sångprogram i samband med varmrätten, därefter mat och "
+                    "dryck för sångarna. Avanmäl din plats i god tid om du behöver ersättare."
+                ),
                 "visibility": EventVisibility.ALL_MEMBERS,
                 "signup_mode": SignupMode.SLOTS,
                 "created_by": members_by_key["webbmaster"],

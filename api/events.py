@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
@@ -53,6 +55,7 @@ from groups.services import (
 from members.models import Member, MembershipStatus, VoicePart, generate_calendar_token
 
 router = Router(tags=["events"])
+_EXTERNAL_URL_VALIDATOR = URLValidator(schemes=["http", "https"])
 
 
 def _serialize_reglist(
@@ -256,6 +259,7 @@ def _serialize_event_detail(
         location=event.location,
         visibility=event.visibility,
         signup_mode=event.signup_mode,
+        external_signup_url=event.external_signup_url,
         audience_group_ids=[g.pk for g in audience],
         audience_group_names=[g.name for g in audience],
         tour_group=(
@@ -357,6 +361,7 @@ def list_events(
                 location=event.location,
                 visibility=event.visibility,
                 signup_mode=event.signup_mode,
+                external_signup_url=event.external_signup_url,
                 reglist_id=rl.pk if rl else None,
                 my_rsvp_status=my_reg.status if my_reg else None,
                 my_rsvp_label=my_reg.get_status_display() if my_reg else None,
@@ -405,8 +410,24 @@ def _apply_event_upsert(event: Event, payload: EventUpsertIn, user: Member, is_n
         raise HttpError(400, "Sluttiden måste vara efter starttiden.")
     if payload.visibility == EventVisibility.GROUPS and not payload.audience_group_ids:
         raise HttpError(400, "Välj minst en målgrupp när synlighet är begränsad.")
-    if payload.signup_mode not in {SignupMode.NONE, SignupMode.RSVP, SignupMode.SLOTS}:
+    if payload.signup_mode not in {
+        SignupMode.NONE,
+        SignupMode.RSVP,
+        SignupMode.SLOTS,
+        SignupMode.EXTERNAL,
+    }:
         raise HttpError(400, "Ogiltig anmälningsform.")
+
+    external_url = payload.external_signup_url.strip()
+    if payload.signup_mode == SignupMode.EXTERNAL:
+        if not external_url:
+            raise HttpError(400, "Ange en giltig anmälningslänk (http:// eller https://).")
+        try:
+            _EXTERNAL_URL_VALIDATOR(external_url)
+        except DjangoValidationError as exc:
+            raise HttpError(400, "Ange en giltig anmälningslänk (http:// eller https://).") from exc
+    else:
+        external_url = ""
 
     event_type = get_object_or_404(EventType, pk=payload.event_type_id)
     tour_group = (
@@ -420,6 +441,7 @@ def _apply_event_upsert(event: Event, payload: EventUpsertIn, user: Member, is_n
                 event.start_at != payload.start_at,
                 event.end_at != payload.end_at,
                 event.location != payload.location.strip(),
+                event.external_signup_url != external_url,
             ]
         ):
             event.ical_sequence += 1
@@ -436,6 +458,7 @@ def _apply_event_upsert(event: Event, payload: EventUpsertIn, user: Member, is_n
     event.visibility = payload.visibility
     event.tour_group = tour_group
     event.signup_mode = payload.signup_mode
+    event.external_signup_url = external_url
     event.save()
 
     if payload.visibility == EventVisibility.GROUPS:

@@ -29,6 +29,7 @@ media/
 staticfiles/
 static/spa/
 frontend/node_modules/
+.pnpm-store/
 
 # Editors & OS
 .DS_Store

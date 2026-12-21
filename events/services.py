@@ -397,6 +397,8 @@ def build_ical_feed(member: Member) -> str:
         description_parts: list[str] = []
         if event.description.strip():
             description_parts.append(event.description.strip())
+        if event.signup_mode == SignupMode.EXTERNAL and event.external_signup_url.strip():
+            description_parts.append(f"Anmälan: {event.external_signup_url.strip()}")
         if event.pk in slot_by_event:
             description_parts.append(f"Din stämplats: {slot_by_event[event.pk]}")
         elif event.pk in rsvp_by_event:

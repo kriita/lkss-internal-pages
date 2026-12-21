@@ -10,6 +10,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   Link,
   Stack,
   TextField,
@@ -22,7 +23,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotification } from "../context/NotificationContext";
 
 export const LoginPage: React.FC = () => {
-  const { login } = useAuth();
+  const { login, demo } = useAuth();
   const { notify } = useNotification();
   const navigate = useNavigate();
   const location = useLocation();
@@ -147,6 +148,48 @@ export const LoginPage: React.FC = () => {
                   Glömt / nytt lösenord?
                 </Link>
               </Box>
+              {demo?.enabled && demo.accounts.length > 0 && (
+                <>
+                  <Divider />
+                  <Stack spacing={1.25}>
+                    <Typography variant="subtitle2">Testkonton (demoläge)</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {demo.banner_text}
+                      {demo.password_hint ? ` Lösenord: ${demo.password_hint}` : ""}
+                    </Typography>
+                    <Stack spacing={1}>
+                      {demo.accounts.map((acc) => (
+                        <Button
+                          key={acc.email}
+                          type="button"
+                          variant="outlined"
+                          size="small"
+                          onClick={() => {
+                            setEmail(acc.email);
+                            if (demo.password_hint) {
+                              setPassword(demo.password_hint);
+                            }
+                          }}
+                          sx={{
+                            justifyContent: "flex-start",
+                            textAlign: "left",
+                            textTransform: "none",
+                          }}
+                        >
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {acc.label} — {acc.email}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              {acc.role_summary}
+                            </Typography>
+                          </Box>
+                        </Button>
+                      ))}
+                    </Stack>
+                  </Stack>
+                </>
+              )}
             </Stack>
           </form>
         </CardContent>

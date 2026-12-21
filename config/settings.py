@@ -19,6 +19,12 @@ _DEV_CLI_SAFE = (
     and "--deploy" not in sys.argv
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in {"1", "true", "yes"}
+DEMO_MODE = os.environ.get("DEMO_MODE", "False").lower() in {"1", "true", "yes"}
+DEMO_BANNER_TEXT = os.environ.get(
+    "DEMO_BANNER_TEXT",
+    "Demomiljö med syntetisk testdata — inga riktiga medlemsuppgifter.",
+)
+DEMO_LOGIN_PASSWORD = os.environ.get("DEMO_LOGIN_PASSWORD", "")
 _DEV_INSECURE_KEY = "dev-insecure-key-do-not-use-in-prod"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", _DEV_INSECURE_KEY)
 if (
